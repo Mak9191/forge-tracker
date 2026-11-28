@@ -2,9 +2,21 @@
 import { S, dkey, parseKey, addDays, today } from './store.js';
 import { EXERCISES, GROUPS } from './data.js';
 
+// The data the functions below read. Normally the user's own; `using` points them at a friend's.
+let D = S;
+export function using(state, fn) {
+  const prev = D;
+  D = state;
+  try {
+    return fn();
+  } finally {
+    D = prev;
+  }
+}
+
 // ---------- exercises ----------
 export function allExercises() {
-  return [...S.customExercises, ...EXERCISES];
+  return [...D.customExercises, ...EXERCISES];
 }
 export function exById(id) {
   return allExercises().find((e) => e.id === id) || { id, name: 'Deleted exercise', muscle: 'other', equip: '' };
@@ -15,9 +27,9 @@ const working = (sets) => sets.filter((s) => s.t !== 'w');
 
 /** Sets from the most recent finished workout that included this exercise. */
 export function lastSets(exId) {
-  for (let i = S.workouts.length - 1; i >= 0; i--) {
-    const e = S.workouts[i].exercises.find((x) => x.exId === exId);
-    if (e && e.sets.length) return { sets: e.sets, when: S.workouts[i].start };
+  for (let i = D.workouts.length - 1; i >= 0; i--) {
+    const e = D.workouts[i].exercises.find((x) => x.exId === exId);
+    if (e && e.sets.length) return { sets: e.sets, when: D.workouts[i].start };
   }
   return null;
 }
@@ -25,7 +37,7 @@ export function lastSets(exId) {
 /** Best lifts for an exercise across all finished workouts. */
 export function bests(exId) {
   let weight = 0, orm = 0, reps = 0, volume = 0;
-  for (const w of S.workouts) {
+  for (const w of D.workouts) {
     for (const e of w.exercises) {
       if (e.exId !== exId) continue;
       for (const s of working(e.sets)) {
@@ -42,7 +54,7 @@ export function bests(exId) {
 /** One point per workout: best estimated 1-rep max that day. */
 export function exHistory(exId) {
   const out = [];
-  for (const w of S.workouts) {
+  for (const w of D.workouts) {
     const e = w.exercises.find((x) => x.exId === exId);
     if (!e) continue;
     const sets = working(e.sets);
@@ -80,11 +92,11 @@ export function suggestion(exId, repRange) {
 
 // ---------- days, streaks, weeks ----------
 export function workoutDays() {
-  return new Set(S.workouts.map((w) => dkey(new Date(w.start))));
+  return new Set(D.workouts.map((w) => dkey(new Date(w.start))));
 }
 function activeDays() {
   const days = workoutDays();
-  for (const [k, v] of Object.entries(S.foodLog)) if (v.length) days.add(k);
+  for (const [k, v] of Object.entries(D.foodLog)) if (v.length) days.add(k);
   return days;
 }
 /** Days in a row with a workout or food logged. Today not yet logged does not break it. */
@@ -112,7 +124,7 @@ export function weekDays(k = today()) {
 // ---------- nutrition ----------
 export function dayTotals(k) {
   const t = { kcal: 0, p: 0, c: 0, f: 0 };
-  for (const e of S.foodLog[k] || []) {
+  for (const e of D.foodLog[k] || []) {
     t.kcal += e.kcal * e.qty;
     t.p += e.p * e.qty;
     t.c += e.c * e.qty;
@@ -123,7 +135,7 @@ export function dayTotals(k) {
 export function onTarget(k) {
   const t = dayTotals(k);
   if (!t.kcal) return false;
-  const T = S.targets;
+  const T = D.targets;
   return Math.abs(t.kcal - T.kcal) <= T.kcal * 0.1 && t.p >= T.p * 0.9;
 }
 
@@ -139,7 +151,7 @@ export function targetsFromProfile(p, kg) {
 }
 
 export function latestWeight() {
-  return S.weights.length ? S.weights[S.weights.length - 1].kg : null;
+  return D.weights.length ? D.weights[D.weights.length - 1].kg : null;
 }
 
 /**
@@ -154,7 +166,7 @@ export function adaptive() {
     const t = dayTotals(k);
     if (t.kcal > 600) logged.push(t.kcal);
   }
-  const ws = S.weights.filter((w) => w.d >= start);
+  const ws = D.weights.filter((w) => w.d >= start);
   const need = { days: 10, weighIns: 4 };
   const span = ws.length > 1 ? (parseKey(ws[ws.length - 1].d) - parseKey(ws[0].d)) / 864e5 : 0;
   if (logged.length < need.days || ws.length < need.weighIns || span < 10) {
@@ -172,7 +184,7 @@ export function adaptive() {
   const slope = den ? num / den : 0;
   const intake = logged.reduce((a, b) => a + b, 0) / logged.length;
   const burn = Math.round((intake - slope * 7700) / 10) * 10;
-  const adj = { lose: -450, maintain: 0, gain: 300 }[S.profile.goal] ?? 0;
+  const adj = { lose: -450, maintain: 0, gain: 300 }[D.profile.goal] ?? 0;
   return { ready: true, burn, intake: Math.round(intake), perWeek: slope * 7, suggested: Math.max(1200, burn + adj) };
 }
 
@@ -180,10 +192,10 @@ export function adaptive() {
 export function weeklyScore(k = today()) {
   const days = weekDays(k);
   const inWeek = (ts) => days.includes(dkey(new Date(ts)));
-  const ws = S.workouts.filter((w) => inWeek(w.start));
+  const ws = D.workouts.filter((w) => inWeek(w.start));
   const prs = ws.reduce((n, w) => n + (w.prs ? w.prs.length : 0), 0);
   const nutrition = days.filter(onTarget).length;
-  const logDays = days.filter((d) => (S.foodLog[d] || []).length || ws.some((w) => dkey(new Date(w.start)) === d)).length;
+  const logDays = days.filter((d) => (D.foodLog[d] || []).length || ws.some((w) => dkey(new Date(w.start)) === d)).length;
   const parts = [
     { label: 'Workouts', count: ws.length, each: 20, cap: 6 },
     { label: 'Days on nutrition target', count: nutrition, each: 10, cap: 7 },
@@ -200,7 +212,7 @@ export function groupRecency() {
   const out = {};
   for (const [g, muscles] of Object.entries(GROUPS)) {
     let last = 0;
-    for (const w of S.workouts) {
+    for (const w of D.workouts) {
       if (w.exercises.some((e) => muscles.includes(exById(e.exId).muscle))) last = Math.max(last, w.start);
     }
     out[g] = last ? (now - last) / 864e5 : Infinity;
@@ -214,7 +226,7 @@ export function smartWorkout(count = 3) {
   const order = Object.keys(GROUPS).filter((g) => g !== 'Core').sort((a, b) => rec[b] - rec[a]);
   const picks = order.slice(0, count);
   const used = new Map();
-  for (const w of S.workouts) for (const e of w.exercises) used.set(e.exId, (used.get(e.exId) || 0) + 1);
+  for (const w of D.workouts) for (const e of w.exercises) used.set(e.exId, (used.get(e.exId) || 0) + 1);
   const items = [];
   for (const g of picks) {
     const pool = allExercises().filter((e) => GROUPS[g].includes(e.muscle));

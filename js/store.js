@@ -23,6 +23,8 @@ const defaults = () => ({
   meta: freshMeta(), // sync bookkeeping for this device; never uploaded
 });
 
+export const blank = () => defaults();
+
 function hydrate(raw) {
   const d = defaults();
   if (!raw || raw.v !== 1) return d;

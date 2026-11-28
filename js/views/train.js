@@ -202,18 +202,21 @@ export function showExercise(id) {
 A['ex.show'] = ({ id }) => showExercise(id);
 
 // ---------- history ----------
-A['tr.hist'] = ({ id }) => {
-  const w = S.workouts.find((x) => x.id === id);
-  if (!w) return;
+export function workoutDetail(w) {
   const u = unit();
   const prIds = new Set((w.prs || []).map((p) => p.exId));
-  sheet(`<div class="sh-eyebrow">${esc(shortDate(new Date(w.start)))} · ${duration(w.end - w.start)}</div>
+  return `<div class="sh-eyebrow">${esc(shortDate(new Date(w.start)))} · ${duration(w.end - w.start)}</div>
     <h2 class="sh-title">${esc(w.name)}</h2>
     <div class="stats three" style="margin:16px 0"><div class="stat"><div class="stat-val tnum">${num(showW(workoutVolume(w), 0))}<small> ${u}</small></div><div class="stat-label">Volume</div></div>
       <div class="stat"><div class="stat-val tnum">${workoutSets(w)}</div><div class="stat-label">Sets</div></div>
       <div class="stat"><div class="stat-val tnum">${(w.prs || []).length}</div><div class="stat-label">Records</div></div></div>
     ${w.exercises.map((e) => `<div class="hist-ex"><div class="row-title">${esc(exById(e.exId).name)} ${prIds.has(e.exId) ? `<span class="badge">${icon('trophy', 12)} PR</span>` : ''}</div>
-      <div class="set-lines tnum">${e.sets.map((s, i) => `<span><em>${s.t === 'w' ? 'W' : i + 1 - e.sets.filter((x, j) => j < i && x.t === 'w').length}</em>${showW(s.w)} ${u} × ${s.r}</span>`).join('')}</div></div>`).join('')}
+      <div class="set-lines tnum">${e.sets.map((s, i) => `<span><em>${s.t === 'w' ? 'W' : i + 1 - e.sets.filter((x, j) => j < i && x.t === 'w').length}</em>${showW(s.w)} ${u} × ${s.r}</span>`).join('')}</div></div>`).join('')}`;
+}
+A['tr.hist'] = ({ id }) => {
+  const w = S.workouts.find((x) => x.id === id);
+  if (!w) return;
+  sheet(`${workoutDetail(w)}
     <button class="btn soft block" data-a="tr.again" data-id="${w.id}" style="margin-top:18px">Do this workout again</button>
     <button class="btn ghost danger-text block" data-a="tr.hist.del" data-id="${w.id}" style="margin-top:8px">Delete workout</button>`, { tall: true });
 };

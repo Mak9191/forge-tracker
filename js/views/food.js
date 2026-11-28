@@ -110,13 +110,20 @@ A['fd.online'] = async () => {
   add.loading = true;
   redrawAdd();
   try {
-    const res = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=20&fields=${OFF_FIELDS}`);
+    const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=20&fields=${OFF_FIELDS}`;
+    // the free database is sometimes briefly busy, so try twice
+    let res = await fetch(url).catch(() => null);
+    if (!res || !res.ok) {
+      await new Promise((r) => setTimeout(r, 1500));
+      res = await fetch(url);
+    }
+    if (!res.ok) throw new Error('busy');
     const data = await res.json();
     if (add.q.trim() !== q) return;
     add.online = (data.products || []).map(fromOFF).filter(Boolean);
   } catch {
     add.online = null;
-    toast('Could not reach the food database. Check your connection.');
+    toast('The food database is busy or unreachable. Try again in a moment.');
   }
   add.loading = false;
   redrawAdd();

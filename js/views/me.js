@@ -1,7 +1,7 @@
 // Me tab: progress charts, records, body measurements and settings.
 import { S, save, flush, today, parseKey, addDays, showW, toKg, unit, dkey, exportJSON, replaceAll, resetAll } from '../store.js';
 import { A, bus, esc, icon, sheet, sheetEl, closeSheet, confirmSheet, toast, num, lineChart, barChart, shortDate } from '../ui.js';
-import { cloud, accountCard } from '../cloud.js';
+import { cloud, accountCard, syncDisplayName } from '../cloud.js';
 import { streak, weekStart, workoutVolume, latestWeight, adaptive, targetsFromProfile, bests, exById } from '../calc.js';
 
 let range = 90;
@@ -55,6 +55,7 @@ A['me.name'] = () =>
 A['me.name.save'] = () => {
   S.profile.name = sheetEl().querySelector('#nm').value.trim();
   save();
+  syncDisplayName();
   closeSheet();
   bus.refresh();
 };

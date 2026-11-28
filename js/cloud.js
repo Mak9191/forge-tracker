@@ -21,6 +21,7 @@ export const cloud = {
   get user() { return user; },
   get profile() { return profile; },
   get ready() { return !!sb; },
+  get sb() { return sb; },
 };
 
 // ---------- status ----------
@@ -142,8 +143,9 @@ async function sync() {
 // ---------- sign-in flow ----------
 async function loadProfile() {
   try {
-    const { data } = await sb.from('profiles').select('username,display_name').eq('id', user.id).maybeSingle();
-    profile = data || null;
+    let res = await sb.from('profiles').select('username,display_name,share_food,share_body').eq('id', user.id).maybeSingle();
+    if (res.error) res = await sb.from('profiles').select('username,display_name').eq('id', user.id).maybeSingle();
+    profile = res.data || null;
   } catch {
     profile = null;
   }
@@ -184,6 +186,7 @@ async function afterSignIn() {
   }
   await push();
   bus.afterPull();
+  bus.signedIn && bus.signedIn();
   if (!profile) askUsername();
 }
 
@@ -279,7 +282,7 @@ A['un.save'] = async (_, btn) => {
   }
   btn.disabled = false;
   if (error) return toast(error.code === '23505' ? 'That username is taken' : friendly(error));
-  profile = { username, display_name: S.profile.name || username };
+  profile = { username, display_name: S.profile.name || username, share_food: true, share_body: true };
   closeSheet();
   toast(`You are @${username}`);
   bus.refresh();
@@ -294,11 +297,37 @@ A['au.out'] = () =>
       if (!ok && dirty().length) return toast('Some changes are not uploaded yet. Go online and try again.');
       try { await sb.auth.signOut(); } catch {}
       user = profile = null;
+      bus.signedOut && bus.signedOut();
       resetAll(false);
       setStatus('off');
       bus.go('welcome');
     },
   });
+
+// ---------- privacy ----------
+A['pv.toggle'] = async ({ k }) => {
+  if (!profile) return;
+  const next = !profile[k];
+  profile[k] = next;
+  bus.refresh();
+  let error;
+  try {
+    ({ error } = await sb.from('profiles').update({ [k]: next }).eq('id', user.id));
+  } catch (e) {
+    error = e;
+  }
+  if (error) {
+    profile[k] = !next;
+    bus.refresh();
+    toast('Could not save. Check your connection.');
+  }
+};
+/** Keep the public display name in step with the name set in the app. */
+export async function syncDisplayName() {
+  if (!profile || !S.profile.name || profile.display_name === S.profile.name) return;
+  profile.display_name = S.profile.name;
+  try { await sb.from('profiles').update({ display_name: S.profile.name }).eq('id', user.id); } catch {}
+}
 
 // ---------- account card (Me tab) ----------
 export function accountCard() {
@@ -313,5 +342,9 @@ export function accountCard() {
     ${profile ? '' : `<button class="row tap accent-text" data-a="un.open">${icon('plus', 20)}<div class="row-main"><div class="row-title">Pick a username</div></div></button>`}
     <div class="row">${icon('upload', 20)}<div class="row-main"><div class="row-title">Cloud backup</div><div class="row-sub" data-sync>${statusText()}</div></div></div>
     <button class="row tap" data-a="au.out">${icon('left', 20)}<div class="row-main"><div class="row-title">Sign out</div></div></button>
-  </div>`;
+  </div>
+  ${profile ? `<div class="list" style="margin-bottom:12px">
+    <div class="row">${icon('food', 20)}<div class="row-main"><div class="row-title">Share food diary with friends</div><div class="row-sub">Calories and macros</div></div><button class="switch${profile.share_food ? ' on' : ''}" data-a="pv.toggle" data-k="share_food" role="switch" aria-checked="${!!profile.share_food}"><i></i></button></div>
+    <div class="row">${icon('scale', 20)}<div class="row-main"><div class="row-title">Share body weight with friends</div><div class="row-sub">Weight and measurements</div></div><button class="switch${profile.share_body ? ' on' : ''}" data-a="pv.toggle" data-k="share_body" role="switch" aria-checked="${!!profile.share_body}"><i></i></button></div>
+  </div>` : ''}`;
 }

@@ -36,7 +36,7 @@ function drawTabs() {
   $tabs.hidden = hide;
   document.body.classList.toggle('no-tabs', hide);
   $tabs.innerHTML = TABS.map(([id, label, ic]) =>
-    `<button class="tab${route === id ? ' on' : ''}" data-a="go" data-to="${id}" aria-current="${route === id ? 'page' : 'false'}">${icon(ic, 22)}<span>${label}</span>${id === 'train' && S.active ? '<i class="tab-dot"></i>' : ''}</button>`).join('');
+    `<button class="tab${route === id ? ' on' : ''}" data-a="go" data-to="${id}" aria-current="${route === id ? 'page' : 'false'}">${icon(ic, 22)}<span>${label}</span>${(id === 'train' && S.active) || (id === 'friends' && friendsV.pendingCount()) ? '<i class="tab-dot"></i>' : ''}</button>`).join('');
 }
 
 function render(animate) {
@@ -57,6 +57,9 @@ bus.go = (to) => {
   if (changed) $view.scrollTop = 0;
 };
 A.go = ({ to }) => bus.go(to);
+bus.friendsChanged = () => (route === 'friends' ? render(false) : drawTabs());
+bus.signedIn = () => friendsV.loadFriends(true);
+bus.signedOut = () => friendsV.resetFriends();
 // after cloud data lands on this device
 bus.afterPull = () => {
   if (route === 'welcome' && S.settings.onboarded) return bus.go('today');
@@ -144,6 +147,8 @@ setInterval(workoutV.tick, 500);
 addEventListener('popstate', closeAllSheets);
 render(true);
 cloudInit();
+// refresh friends when the app comes back to the front
+document.addEventListener('visibilitychange', () => !document.hidden && friendsV.loadFriends());
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

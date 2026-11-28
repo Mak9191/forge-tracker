@@ -483,3 +483,10 @@ body.no-tabs #view { padding-bottom: calc(var(--safe-b) + 28px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; }
 }
+
+/* ---------- friends ---------- */
+.avatar.sm { width: 40px; height: 40px; font-size: 16px; flex: none; }
+.pts { font-size: 12.500px; color: var(--tx-2); white-space: nowrap; }
+.pts b { font-size: 16px; color: var(--tx); font-weight: 700; letter-spacing: -.02em; }
+.pill.live { display: inline-flex; align-items: center; gap: 8px; background: var(--accent-soft); color: var(--accent); padding: 6px 12px; }
+.top .btn { margin-bottom: 2px; }
