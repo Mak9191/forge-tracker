@@ -1,8 +1,8 @@
 // Offline support. Bump VERSION whenever app files change so phones fetch the new build.
-const VERSION = 'forge-v1';
+const VERSION = 'forge-v2';
 const FILES = [
   './', 'index.html', 'manifest.json', 'css/app.css',
-  'js/app.js', 'js/store.js', 'js/calc.js', 'js/data.js', 'js/ui.js',
+  'js/app.js', 'js/cloud.js', 'js/vendor/supabase.js', 'js/store.js', 'js/calc.js', 'js/data.js', 'js/ui.js',
   'js/views/today.js', 'js/views/train.js', 'js/views/workout.js', 'js/views/food.js', 'js/views/friends.js', 'js/views/me.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];

@@ -3,6 +3,8 @@
 
 const KEY = 'forge.v1';
 
+const freshMeta = () => ({ userId: null, ts: {}, synced: {}, hash: {} });
+
 const defaults = () => ({
   v: 1,
   createdAt: Date.now(),
@@ -18,13 +20,14 @@ const defaults = () => ({
   weights: [],    // { d: 'YYYY-MM-DD', kg }
   measures: [],   // { d, site, cm }
   water: {},      // 'YYYY-MM-DD' -> ml
+  meta: freshMeta(), // sync bookkeeping for this device; never uploaded
 });
 
 function hydrate(raw) {
   const d = defaults();
   if (!raw || raw.v !== 1) return d;
   const out = { ...d, ...raw };
-  for (const k of ['profile', 'settings', 'targets']) out[k] = { ...d[k], ...(raw[k] || {}) };
+  for (const k of ['profile', 'settings', 'targets', 'meta']) out[k] = { ...d[k], ...(raw[k] || {}) };
   return out;
 }
 
@@ -48,21 +51,28 @@ export function flush() {
     console.error('Could not save', e);
   }
 }
+/** Set by cloud.js so every change is also queued for upload. */
+export const hooks = { onSave: null };
 export function save() {
+  hooks.onSave && hooks.onSave();
   if (timer) return;
   timer = setTimeout(flush, 200);
 }
 addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => document.hidden && flush());
 
-export function replaceAll(raw) {
+/** Replace all data. A signed-in device stays linked to its account, and the new data is uploaded. */
+export function replaceAll(raw, keepAccount = true) {
+  const userId = keepAccount ? S.meta.userId : null;
   const next = hydrate(raw);
+  next.meta = { ...freshMeta(), userId };
   for (const k of Object.keys(S)) delete S[k];
   Object.assign(S, next);
   flush();
+  hooks.onSave && hooks.onSave();
 }
-export function resetAll() {
-  replaceAll(null);
+export function resetAll(keepAccount = true) {
+  replaceAll(null, keepAccount);
 }
 export function exportJSON() {
   return JSON.stringify(S, null, 2);

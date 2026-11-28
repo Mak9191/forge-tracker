@@ -8,6 +8,7 @@ import * as workoutV from './views/workout.js';
 import * as foodV from './views/food.js';
 import * as friendsV from './views/friends.js';
 import * as meV from './views/me.js';
+import { init as cloudInit } from './cloud.js';
 
 const TABS = [
   ['today', 'Today', 'home'],
@@ -56,6 +57,14 @@ bus.go = (to) => {
   if (changed) $view.scrollTop = 0;
 };
 A.go = ({ to }) => bus.go(to);
+// after cloud data lands on this device
+bus.afterPull = () => {
+  if (route === 'welcome' && S.settings.onboarded) return bus.go('today');
+  if (route !== 'welcome' && !S.settings.onboarded) return bus.go('welcome');
+  // do not redraw under someone typing in the live workout
+  if (route === 'workout' && document.activeElement && document.activeElement.matches('input')) return;
+  render(false);
+};
 
 // ---------- event delegation ----------
 document.addEventListener('click', (e) => {
@@ -102,6 +111,7 @@ function welcomeView() {
     <div class="field"><span>Goal</span>${seg('goal', [['lose', 'Lose fat'], ['maintain', 'Maintain'], ['gain', 'Build muscle']])}</div>
     <button class="btn primary block lg" data-a="wz.go">Get started</button>
     <button class="btn ghost block" data-a="wz.skip" style="margin-top:6px">Skip for now</button>
+    <button class="btn ghost block accent-text" data-a="au.open" data-m="in">I already have an account</button>
   </div>`;
 }
 A['wz.in'] = ({ k }, el) => (wz[k] = el.value);
@@ -133,6 +143,7 @@ A['wz.go'] = () => {
 setInterval(workoutV.tick, 500);
 addEventListener('popstate', closeAllSheets);
 render(true);
+cloudInit();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

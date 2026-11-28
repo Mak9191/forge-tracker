@@ -1,6 +1,7 @@
 // Me tab: progress charts, records, body measurements and settings.
 import { S, save, flush, today, parseKey, addDays, showW, toKg, unit, dkey, exportJSON, replaceAll, resetAll } from '../store.js';
 import { A, bus, esc, icon, sheet, sheetEl, closeSheet, confirmSheet, toast, num, lineChart, barChart, shortDate } from '../ui.js';
+import { cloud, accountCard } from '../cloud.js';
 import { streak, weekStart, workoutVolume, latestWeight, adaptive, targetsFromProfile, bests, exById } from '../calc.js';
 
 let range = 90;
@@ -159,7 +160,7 @@ A['set.import.file'] = (_, el) => {
 };
 A['set.reset'] = () =>
   confirmSheet({
-    title: 'Erase everything?', text: 'All workouts, food logs and settings on this device will be deleted. This cannot be undone.', yes: 'Erase all data', danger: true,
+    title: 'Erase everything?', text: cloud.user ? 'All workouts, food logs and settings will be deleted from this device and from your account. This cannot be undone.' : 'All workouts, food logs and settings on this device will be deleted. This cannot be undone.', yes: 'Erase all data', danger: true,
     onYes: () => {
       resetAll();
       bus.go('welcome');
@@ -223,6 +224,7 @@ export function view() {
   return `<header class="top"><h1>Me</h1></header>
     <button class="profile" data-a="me.name"><span class="avatar">${esc((S.profile.name || 'Y').charAt(0).toUpperCase())}</span>
       <span class="row-main"><span class="card-title">${esc(S.profile.name || 'Add your name')}</span><span class="muted sm">Training since ${esc(shortDate(new Date(S.createdAt)))}</span></span>${icon('chev', 16)}</button>
+    ${accountCard()}
     <div class="stats four card">${stat(S.workouts.length, 'Workouts')}${stat(thisWeek, 'This week')}${stat(streak(), 'Day streak')}${stat(num(Number(showW(totalVol, 0)) / 1000, 1) + '<small>k</small>', `${u} lifted`)}</div>
 
     <section class="card"><div class="card-head"><div><div class="card-label">Body weight</div>
@@ -257,5 +259,5 @@ export function view() {
       ${tapRow('trash', 'Erase all data', 'set.reset', 'danger-text')}
     </div>
     <input type="file" id="import-file" accept="application/json,.json" data-ch="set.import.file" hidden>
-    <p class="muted xs center" style="margin:18px 0 6px">Forge · your data is stored on this device</p>`;
+    <p class="muted xs center" style="margin:18px 0 6px">Forge · ${cloud.user ? 'your data is stored on this device and in your account' : 'your data is stored on this device'}</p>`;
 }
