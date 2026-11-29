@@ -10,7 +10,7 @@
   --line-2: rgba(255, 255, 255, .13);
   --tx: #f3f3f0;
   --tx-2: #a3a3a8;
-  --tx-3: #6e6e74;
+  --tx-3: #8b8b92;
   --accent: #c6e36b;
   --accent-ink: #12160a;
   --accent-soft: rgba(198, 227, 107, .12);
@@ -42,7 +42,7 @@
   --line-2: rgba(0, 0, 0, .14);
   --tx: #151515;
   --tx-2: #5f5f66;
-  --tx-3: #96969c;
+  --tx-3: #74747b;
   --accent: #55740f;
   --accent-ink: #ffffff;
   --accent-soft: rgba(85, 116, 15, .1);
@@ -490,3 +490,56 @@ body.no-tabs #view { padding-bottom: calc(var(--safe-b) + 28px); }
 .pts b { font-size: 16px; color: var(--tx); font-weight: 700; letter-spacing: -.02em; }
 .pill.live { display: inline-flex; align-items: center; gap: 8px; background: var(--accent-soft); color: var(--accent); padding: 6px 12px; }
 .top .btn { margin-bottom: 2px; }
+
+/* ---------- guidance: onboarding steps, getting started, tips ---------- */
+.wz-top { display: flex; align-items: center; justify-content: space-between; min-height: 36px; margin-bottom: 18px; }
+.wz-dots { display: flex; gap: 6px; }
+.wz-dots i { width: 26px; height: 4px; border-radius: 999px; background: var(--track); transition: background .3s; }
+.wz-dots i.on { background: var(--accent); }
+.muted-link { color: var(--tx-2); font-weight: 550; }
+.welcome h1 { margin-top: 8px; }
+.welcome .brand + h1 { margin-top: 22px; }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border-radius: var(--r-m); background: var(--s1); border: 1px solid var(--line); transition: border-color .2s, background .2s, transform .14s var(--ease); }
+.opt:active { transform: scale(.985); }
+.opt-main { flex: 1; display: grid; gap: 1px; }
+.opt-main b { font-weight: 620; font-size: 15px; }
+.opt-main span { font-size: 13px; color: var(--tx-2); }
+.opt-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.500px solid var(--line-2); color: transparent; transition: background .2s, border-color .2s, color .2s; }
+.opt.on { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: linear-gradient(0deg, var(--accent-soft), var(--accent-soft)), var(--s1); }
+.opt.on .opt-mark { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.card.plan { margin: 4px 0 16px; }
+.card.plan .big-num { margin: 4px 0 2px; }
+
+.card.start { padding-bottom: 6px; }
+.card.start .card-head { margin-bottom: 10px; }
+.card.start .row { padding-inline: 0; min-height: 52px; }
+.card.start .row::before { left: 0 !important; }
+.tick { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 1.500px solid var(--line-2); color: var(--accent-ink); }
+.row.is-done { opacity: 1; pointer-events: none; }
+.row.is-done .tick { background: var(--accent); border-color: var(--accent); }
+.row.is-done .row-title { color: var(--tx-2); text-decoration: line-through; text-decoration-color: var(--tx-3); }
+.row.is-done .row-sub { display: none; }
+
+.nutri-cta { grid-column: 1 / -1; margin-top: -4px; }
+.legend { display: flex; gap: 16px; justify-content: center; margin-top: 14px; font-size: 12px; color: var(--tx-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lg { width: 10px; height: 10px; border-radius: 50%; }
+.lg.done { background: var(--accent); }
+.lg.logged { box-shadow: inset 0 0 0 1.500px color-mix(in srgb, var(--accent) 60%, transparent); }
+.score { font-weight: 550; }
+.streak span { font-size: 12.500px; color: var(--tx-2); font-weight: 550; }
+
+.tipcard ol { margin: 8px 0 8px; padding-left: 20px; display: grid; gap: 5px; font-size: 14px; }
+.tipcard .btn { margin-top: 10px; }
+.kbd { display: inline-grid; place-items: center; width: 22px; height: 20px; vertical-align: -4px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
+.me-tabs { margin-bottom: 14px; }
+.card.routine { gap: 6px; }
+.card.routine .routine-main { margin-right: 6px; }
+.set.head span:last-child { font-size: 9.500px; }
+
+.top.hero { display: block; }
+.hero-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.hero-row .eyebrow { margin: 0; }
+.hero-row .streak { height: 30px; padding: 0 11px; white-space: nowrap; font-size: 13px; }
+.tpl-row { scroll-padding-inline: 16px; }

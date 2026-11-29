@@ -80,7 +80,7 @@ A['fd.add'] = ({ meal }) => {
   Object.assign(add, { meal, q: '', online: null, loading: false });
   sheet(`<div class="sh-eyebrow">${esc(longDate(parseKey(day)))}</div><h2 class="sh-title">Add to ${esc(meal)}</h2>
     <div class="search">${icon('search', 18)}<input class="input" data-in="fd.q" placeholder="Search foods" autocomplete="off" enterkeyhint="search"></div>
-    <div class="chips"><button class="chip" data-a="fd.scan">${icon('scan', 16)} Barcode</button><button class="chip" data-a="fd.quick">${icon('bolt', 16)} Quick add</button><button class="chip" data-a="fd.new">${icon('plus', 16)} New food</button></div>
+    <div class="chips"><button class="chip" data-a="fd.scan">${icon('scan', 16)} Barcode</button><button class="chip" data-a="fd.quick">${icon('bolt', 16)} Just calories</button><button class="chip" data-a="fd.new">${icon('plus', 16)} New food</button></div>
     <div class="list plain" id="fd-list">${addList()}</div>`, { tall: true });
 };
 A['fd.q'] = (_, el) => {
@@ -96,7 +96,7 @@ function fromOFF(p) {
   const name = [p.product_name, p.brands && p.brands.split(',')[0]].filter(Boolean).join(' · ');
   if (!p.product_name) return null;
   const pick = (sfx) => ({ kcal: n['energy-kcal' + sfx], p: n['proteins' + sfx], c: n['carbohydrates' + sfx], f: n['fat' + sfx] });
-  let v = pick('_serving'), serving = p.serving_size;
+  let v = pick('_serving'), serving = p.serving_size && String(p.serving_size).replace(/\s*\(.*\)\s*$/, '').replace(/(\d)\.0\b/, '$1');
   if (v.kcal == null || !serving) {
     v = pick('_100g');
     serving = '100 g';
@@ -105,22 +105,31 @@ function fromOFF(p) {
   const r = (x) => Math.round((Number(x) || 0) * 10) / 10;
   return { id: 'off:' + p.code, name, serving, kcal: Math.round(Number(v.kcal) || 0), p: r(v.p), c: r(v.c), f: r(v.f) };
 }
+/**
+ * Search Open Food Facts. Its main search is often overloaded, so when it fails we use its
+ * separate name-search service to find products, then fetch nutrition for each one.
+ */
+async function searchOnline(q) {
+  try {
+    const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=20&fields=${OFF_FIELDS}`);
+    if (r.ok) return (await r.json()).products || [];
+  } catch {}
+  const r = await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=8&fields=code`);
+  if (!r.ok) throw new Error('busy');
+  const codes = ((await r.json()).hits || []).map((h) => h.code).filter(Boolean);
+  const found = await Promise.all(codes.map((code) =>
+    fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`)
+      .then((x) => (x.ok ? x.json() : null)).then((d) => (d && d.product ? { ...d.product, code } : null)).catch(() => null)));
+  return found.filter(Boolean);
+}
 A['fd.online'] = async () => {
   const q = add.q.trim();
   add.loading = true;
   redrawAdd();
   try {
-    const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=20&fields=${OFF_FIELDS}`;
-    // the free database is sometimes briefly busy, so try twice
-    let res = await fetch(url).catch(() => null);
-    if (!res || !res.ok) {
-      await new Promise((r) => setTimeout(r, 1500));
-      res = await fetch(url);
-    }
-    if (!res.ok) throw new Error('busy');
-    const data = await res.json();
+    const data = await searchOnline(q);
     if (add.q.trim() !== q) return;
-    add.online = (data.products || []).map(fromOFF).filter(Boolean);
+    add.online = data.map(fromOFF).filter(Boolean);
   } catch {
     add.online = null;
     toast('The food database is busy or unreachable. Try again in a moment.');
@@ -255,7 +264,7 @@ function readMacros() {
   return m;
 }
 A['fd.quick'] = () =>
-  sheet(`<h2 class="sh-title">Quick add</h2><p class="muted sm" style="margin:4px 0 12px">Log numbers without saving a food. Leave calories empty to work them out from the macros.</p>
+  sheet(`<h2 class="sh-title">Just calories</h2><p class="muted sm" style="margin:4px 0 12px">Type the numbers directly, without searching for a food. Leave calories empty to work them out from the macros.</p>
     <label class="field"><span>Name (optional)</span><input class="input" id="nf-name" placeholder="e.g. Restaurant meal" maxlength="60"></label>${macroInputs}
     <button class="btn primary block" data-a="fd.quick.save" style="margin-top:14px">Add to ${esc(add.meal)}</button>`);
 A['fd.quick.save'] = () => {
@@ -289,9 +298,10 @@ A['fd.new.save'] = () => {
 export function summaryCard(k, tap = false) {
   const t = dayTotals(k), T = S.targets, left = Math.round(T.kcal - t.kcal);
   const inner = `<div class="ring-num tnum">${num(Math.abs(left))}</div><div class="ring-cap">${left >= 0 ? 'kcal left' : 'kcal over'}</div>`;
-  return `<section class="card nutri"${tap ? ' data-a="go" data-to="food" role="button" tabindex="0"' : ''}>
-    <div class="nutri-ring">${ring(t.kcal / T.kcal, 132, 11, inner)}<div class="muted xs tnum">${num(t.kcal)} of ${num(T.kcal)} kcal</div></div>
+  return `<section class="card nutri">
+    <div class="nutri-ring">${ring(t.kcal / T.kcal, 132, 11, inner)}<div class="muted xs tnum">${num(t.kcal)} of ${num(T.kcal)} kcal eaten</div></div>
     <div class="nutri-macros">${macroBar('Protein', 'p', t.p, T.p)}${macroBar('Carbs', 'c', t.c, T.c)}${macroBar('Fat', 'f', t.f, T.f)}</div>
+    ${tap ? `<button class="btn soft block nutri-cta" data-a="go" data-to="food">${icon('plus', 18)} Log food</button>` : ''}
   </section>`;
 }
 

@@ -7,6 +7,7 @@ import { workoutDetail } from './train.js';
 
 const F = { loaded: false, loading: false, error: false, at: 0, friends: [], incoming: [], outgoing: [] };
 export const pendingCount = () => F.incoming.length;
+export const friendCount = () => F.friends.length;
 export function resetFriends() {
   Object.assign(F, { loaded: false, loading: false, error: false, at: 0, friends: [], incoming: [], outgoing: [] });
 }

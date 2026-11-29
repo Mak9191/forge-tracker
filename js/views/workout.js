@@ -196,6 +196,11 @@ export function tick() {
 
 // ---------- finish ----------
 A['wo.min'] = () => bus.go('train');
+A['wo.tip'] = () => {
+  S.settings.tipWorkout = true;
+  save();
+  bus.refresh();
+};
 A['wo.discard'] = () =>
   confirmSheet({
     title: 'Discard workout?', text: 'Everything logged in this session will be lost.', yes: 'Discard', danger: true,
@@ -267,7 +272,7 @@ export function view() {
       <div class="ex-head"><button class="ex-title" data-a="ex.show" data-id="${esc(ex.exId)}">${esc(e.name)}</button>
         <button class="icon-btn subtle" data-a="wo.menu" data-e="${ei}" aria-label="Exercise options">${icon('more', 20)}</button></div>
       ${sug ? `<div class="hint">${icon(sug.up ? 'up' : 'bolt', 14)} ${sug.up ? 'Go up' : 'Aim for'}: <b class="tnum">${sug.kg ? showW(sug.kg) + ' ' + u + ' × ' : ''}${sug.reps} reps</b></div>` : ''}
-      <div class="set head"><span>Set</span><span>Previous</span><span>${u}</span><span>Reps</span><span></span></div>
+      <div class="set head"><span>Set</span><span>Last time</span><span>${u}</span><span>Reps</span><span>Done</span></div>
       ${rows}
       <div class="ex-foot"><button class="btn soft sm grow" data-a="wo.addset" data-e="${ei}">${icon('plus', 16)} Add set</button>
         ${ex.sets.length > 1 ? `<button class="btn ghost sm" data-a="wo.rmset" data-e="${ei}">Remove last</button>` : ''}</div>
@@ -277,12 +282,16 @@ export function view() {
   const vol = w.exercises.reduce((v, e) => v + e.sets.filter((s) => s.done && s.t !== 'w').reduce((a, s) => a + (s.w || 0) * (s.r || 0), 0), 0);
 
   return `<header class="wo-top">
-      <button class="icon-btn" data-a="wo.min" aria-label="Minimise workout">${icon('left', 22)}</button>
+      <button class="btn soft sm" data-a="wo.min" aria-label="Hide workout, it keeps running">${icon('down', 18)} Hide</button>
       <div class="wo-clock"><span class="live-dot"></span><span class="tnum" data-elapsed>0:00</span></div>
       <button class="btn primary sm" data-a="wo.finish">Finish</button>
     </header>
     <input class="wo-name" data-in="wo.name" value="${esc(w.name)}" maxlength="40" aria-label="Workout name">
     <div class="wo-stats tnum"><span><b>${doneSets}</b> sets</span><span><b>${num(showW(vol, 0))}</b> ${u} volume</span></div>
+    ${S.settings.tipWorkout ? '' : `<section class="card flat tipcard"><div class="card-title">How logging works</div>
+      <ol><li>Type the weight and reps for a set.</li><li>Tap <span class="kbd">${icon('check', 12, 2.6)}</span> to save it. The rest timer starts by itself.</li><li>Tap <b>Finish</b> when you are done.</li></ol>
+      <p class="muted sm">Grey numbers show what you did last time. Tapping <span class="kbd">${icon('check', 12, 2.6)}</span> on an empty set reuses them.</p>
+      <button class="btn soft sm" data-a="wo.tip">Got it</button></section>`}
     ${cards || `<p class="muted pad center">Add your first exercise to begin.</p>`}
     <button class="btn soft block" data-a="wo.addex">${icon('plus', 18)} Add exercise</button>
     <button class="btn ghost danger-text block" data-a="wo.discard" style="margin-top:8px">Discard workout</button>

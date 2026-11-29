@@ -35,7 +35,7 @@ let smart = null;
 A['tr.smart'] = () => {
   smart = smartWorkout();
   const rec = (g) => (smart.recency[g] === Infinity ? 'not trained yet' : `${Math.floor(smart.recency[g])} days rested`);
-  sheet(`<div class="sh-eyebrow">${icon('spark', 14)} Smart workout</div>
+  sheet(`<div class="sh-eyebrow">${icon('spark', 14)} Built for you</div>
     <h2 class="sh-title">${esc(smart.name)}</h2>
     <p class="muted sm" style="margin-top:4px">Built from the muscle groups you have rested longest.</p>
     <div class="pill-row" style="margin:14px 0 6px">${smart.groups.map((g) => `<span class="pill">${g} · ${rec(g)}</span>`).join('')}</div>
@@ -120,12 +120,37 @@ A['rt.del'] = () =>
       bus.refresh();
     },
   });
+// A ready-made routine: preview it, then start it or save it.
+function addTemplate(i) {
+  const t = TEMPLATES[i];
+  let r = S.routines.find((x) => x.name === t.name);
+  if (!r) {
+    r = { id: uid(), name: t.name, items: JSON.parse(JSON.stringify(t.items)) };
+    S.routines.push(r);
+    save();
+  }
+  return r;
+}
 A['tr.tpl'] = ({ i }) => {
   const t = TEMPLATES[i];
-  S.routines.push({ id: uid(), name: t.name, items: JSON.parse(JSON.stringify(t.items)) });
-  save();
-  toast(`${t.name} added to your routines`);
+  sheet(`<div class="sh-eyebrow">Ready-made routine</div><h2 class="sh-title">${esc(t.name)}</h2>
+    <p class="muted sm" style="margin-top:4px">${esc(t.note)}. You can change the exercises later.</p>
+    <div class="list plain" style="margin-top:8px">${t.items.map((it) => {
+      const e = exById(it.exId);
+      return `<div class="row"><div class="row-main"><div class="row-title">${esc(e.name)}</div><div class="row-sub">${cap(e.muscle)} · ${esc(e.equip)}</div></div><span class="muted sm tnum">${it.sets} sets × ${it.reps}</span></div>`;
+    }).join('')}</div>
+    <button class="btn primary block" data-a="tr.tpl.go" data-i="${i}" style="margin-top:18px">Start this workout</button>
+    <button class="btn soft block" data-a="tr.tpl.save" data-i="${i}" style="margin-top:8px">Save to my routines</button>`, { tall: true });
+};
+A['tr.tpl.save'] = ({ i }) => {
+  const r = addTemplate(i);
+  closeSheet();
+  toast(`${r.name} saved to your routines`);
   bus.refresh();
+};
+A['tr.tpl.go'] = ({ i }) => {
+  const r = addTemplate(i);
+  startWorkout(r.name, r.items, r.id);
 };
 
 // ---------- exercise picker ----------
@@ -241,8 +266,9 @@ export function view() {
   const routines = S.routines.map((r) => `<div class="card routine">
       <button class="routine-main" data-a="rt.edit" data-id="${r.id}"><div class="card-title">${esc(r.name)}</div>
         <div class="muted sm clamp2">${esc(names(r.items))}</div></button>
+      <button class="btn ghost sm" data-a="rt.edit" data-id="${r.id}">Edit</button>
       <button class="btn primary sm" data-a="tr.start" data-id="${r.id}">Start</button></div>`).join('');
-  const templates = TEMPLATES.map((t, i) => `<button class="tpl" data-a="tr.tpl" data-i="${i}"><div class="tpl-name">${esc(t.name)}</div><div class="muted xs">${esc(t.note)}</div><div class="tpl-add">${icon('plus', 14)} Add</div></button>`).join('');
+  const templates = TEMPLATES.map((t, i) => `<button class="tpl" data-a="tr.tpl" data-i="${i}"><div class="tpl-name">${esc(t.name)}</div><div class="muted xs">${esc(t.note)}</div><div class="tpl-add">View ${icon('chev', 13)}</div></button>`).join('');
   const u = unit();
   const history = S.workouts.slice(-12).reverse().map((w) => `<button class="row tap" data-a="tr.hist" data-id="${w.id}">
       <div class="row-main"><div class="row-title">${esc(w.name)} ${(w.prs || []).length ? `<span class="badge">${icon('trophy', 12)} ${w.prs.length}</span>` : ''}</div>
@@ -251,13 +277,13 @@ export function view() {
   return `<header class="top"><h1>Train</h1></header>
     ${S.active ? `<button class="card resume" data-a="go" data-to="workout"><span class="live-dot"></span><div class="row-main"><div class="card-title">${esc(S.active.name)}</div><div class="muted sm">Workout in progress · <span data-elapsed></span></div></div><span class="btn primary sm">Resume</span></button>` : `
     <div class="duo">
-      <button class="action" data-a="tr.empty">${icon('plus', 20)}<b>Empty workout</b><span>Add exercises as you go</span></button>
-      <button class="action" data-a="tr.smart">${icon('spark', 20)}<b>Smart workout</b><span>Built from rested muscles</span></button>
+      <button class="action" data-a="tr.empty">${icon('plus', 20)}<b>Quick start</b><span>Blank workout, add exercises as you go</span></button>
+      <button class="action" data-a="tr.smart">${icon('spark', 20)}<b>Build one for me</b><span>Picks the muscles you have rested longest</span></button>
     </div>`}
     <div class="sec-head"><h2>My routines</h2><button class="link" data-a="rt.new">${icon('plus', 16)} New</button></div>
-    ${routines || emptyState('dumbbell', 'No routines yet', 'Create your own or add a template below.', `<button class="btn soft" data-a="rt.new">Create routine</button>`)}
-    <div class="sec-head"><h2>Templates</h2></div>
+    ${routines || emptyState('dumbbell', 'No routines yet', 'A routine is a saved list of exercises you repeat. Pick a ready-made one below, or make your own.', `<button class="btn soft" data-a="rt.new">Make my own</button>`)}
+    <div class="sec-head"><h2>Ready-made routines</h2><span class="muted sm">Tap to preview</span></div>
     <div class="tpl-row">${templates}</div>
     <div class="sec-head"><h2>History</h2></div>
-    ${history ? `<div class="list">${history}</div>` : `<p class="muted sm pad">Finished workouts appear here.</p>`}`;
+    ${history ? `<div class="list">${history}</div>` : `<p class="muted sm pad">Workouts you finish are saved here.</p>`}`;
 }

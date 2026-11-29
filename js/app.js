@@ -97,47 +97,84 @@ document.addEventListener('focusin', (e) => {
   if (e.target.matches && e.target.matches('.set-in, .stepper input')) e.target.select();
 });
 
-// ---------- onboarding ----------
-const wz = { name: '', unit: 'kg', sex: 'm', goal: 'maintain', age: '', height: '', weight: '', activity: 1.4 };
+// ---------- onboarding (three short steps) ----------
+const wz = { step: 0, name: '', unit: 'kg', sex: 'm', goal: 'maintain', age: '', height: '', weight: '', activity: 1.4 };
+const GOALS = [['lose', 'Lose fat', 'Eat a little less than you burn'], ['maintain', 'Stay the same', 'Keep your current weight'], ['gain', 'Build muscle', 'Eat a little more to grow']];
+const ACTIVITY = [[1.2, 'Mostly sitting', 'Desk job, little exercise'], [1.4, 'Lightly active', 'On your feet part of the day'], [1.55, 'Active', 'Training 3 to 5 days a week'], [1.75, 'Very active', 'Physical job or daily training']];
+function wzTargets() {
+  const age = parseInt(wz.age, 10), height = parseInt(wz.height, 10), kg = toKg(wz.weight);
+  if (!(age && height && kg)) return null;
+  return { kg, profile: { sex: wz.sex, age, height, activity: wz.activity, goal: wz.goal }, t: targetsFromProfile({ sex: wz.sex, age, height, activity: wz.activity, goal: wz.goal }, kg) };
+}
 function welcomeView() {
   const seg = (key, opts) => `<div class="seg wide">${opts.map(([v, l]) => `<button class="${String(wz[key]) === String(v) ? 'on' : ''}" data-a="wz.set" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const f = (key, label, mode, ph) => `<label class="field"><span>${label}</span><input class="input" data-in="wz.in" data-k="${key}" value="${esc(wz[key])}" inputmode="${mode}" placeholder="${ph}"></label>`;
-  return `<div class="welcome">
-    <div class="brand"><span class="logo">${icon('dumbbell', 26, 2)}</span></div>
-    <h1>Welcome to Forge</h1>
-    <p class="muted">Training, nutrition and progress in one place. A few details set your starting targets.</p>
-    <label class="field"><span>Your name</span><input class="input" data-in="wz.in" data-k="name" value="${esc(wz.name)}" placeholder="Name" maxlength="30" autocomplete="given-name"></label>
-    <div class="field"><span>Units</span>${seg('unit', [['kg', 'Kilograms'], ['lb', 'Pounds']])}</div>
-    <div class="field"><span>Sex</span>${seg('sex', [['m', 'Male'], ['f', 'Female']])}</div>
-    <div class="grid3">${f('age', 'Age', 'numeric', '25')}${f('height', 'Height, cm', 'numeric', '175')}${f('weight', `Weight, ${wz.unit}`, 'decimal', wz.unit === 'kg' ? '70' : '155')}</div>
-    <div class="field"><span>Activity</span>${seg('activity', [[1.2, 'Low'], [1.4, 'Light'], [1.55, 'Active'], [1.75, 'High']])}</div>
-    <div class="field"><span>Goal</span>${seg('goal', [['lose', 'Lose fat'], ['maintain', 'Maintain'], ['gain', 'Build muscle']])}</div>
-    <button class="btn primary block lg" data-a="wz.go">Get started</button>
-    <button class="btn ghost block" data-a="wz.skip" style="margin-top:6px">Skip for now</button>
-    <button class="btn ghost block accent-text" data-a="au.open" data-m="in">I already have an account</button>
-  </div>`;
+  const opts = (key, list) => `<div class="opts">${list.map(([v, title, text]) => `<button class="opt${String(wz[key]) === String(v) ? ' on' : ''}" data-a="wz.set" data-k="${key}" data-v="${v}" aria-pressed="${String(wz[key]) === String(v)}"><span class="opt-main"><b>${title}</b><span>${text}</span></span><i class="opt-mark">${icon('check', 14, 2.6)}</i></button>`).join('')}</div>`;
+  const dots = `<div class="wz-top"><div class="wz-dots">${[0, 1, 2].map((i) => `<i class="${i <= wz.step ? 'on' : ''}"></i>`).join('')}</div><button class="link muted-link" data-a="wz.skip">Skip setup</button></div>`;
+  let body;
+  if (wz.step === 0) {
+    body = `<div class="brand"><span class="logo">${icon('dumbbell', 26, 2)}</span></div>
+      <h1>Welcome to Forge</h1>
+      <p class="muted">Log your workouts and your food in one app, see your progress, and compete with friends.</p>
+      <label class="field"><span>What should we call you?</span><input class="input" data-in="wz.in" data-k="name" value="${esc(wz.name)}" placeholder="Your name" maxlength="30" autocomplete="given-name"></label>
+      <div class="field"><span>Which units do you use?</span>${seg('unit', [['kg', 'Kilograms'], ['lb', 'Pounds']])}</div>
+      <button class="btn primary block lg" data-a="wz.next">Continue</button>
+      <button class="btn ghost block" data-a="au.open" data-m="in" style="margin-top:6px">I already have an account</button>`;
+  } else if (wz.step === 1) {
+    body = `<h1>About you</h1>
+      <p class="muted">These four numbers are used once, to estimate how many calories you need each day.</p>
+      <div class="field"><span>Sex</span>${seg('sex', [['m', 'Male'], ['f', 'Female']])}</div>
+      <div class="grid3">${f('age', 'Age', 'numeric', '25')}${f('height', 'Height, cm', 'numeric', '175')}${f('weight', `Weight, ${wz.unit}`, 'decimal', wz.unit === 'kg' ? '70' : '155')}</div>
+      <button class="btn primary block lg" data-a="wz.next">Continue</button>
+      <button class="btn ghost block" data-a="wz.back" style="margin-top:6px">Back</button>`;
+  } else {
+    const r = wzTargets();
+    body = `<h1>Your goal</h1>
+      <p class="muted">This sets your daily calories and protein. You can change it any time.</p>
+      <div class="field"><span>What do you want to do?</span>${opts('goal', GOALS)}</div>
+      <div class="field"><span>How active is your normal day?</span>${opts('activity', ACTIVITY)}</div>
+      ${r ? `<div class="card flat plan"><div class="card-label">Your daily target</div><div class="big-num tnum">${r.t.kcal.toLocaleString('en-US')}<small> kcal</small></div>
+        <div class="muted sm tnum">Protein ${r.t.p} g · Carbs ${r.t.c} g · Fat ${r.t.f} g</div></div>` : ''}
+      <button class="btn primary block lg" data-a="wz.go">Start using Forge</button>
+      <button class="btn ghost block" data-a="wz.back" style="margin-top:6px">Back</button>`;
+  }
+  return `<div class="welcome">${dots}${body}</div>`;
 }
 A['wz.in'] = ({ k }, el) => (wz[k] = el.value);
 A['wz.set'] = ({ k, v }) => {
   wz[k] = k === 'activity' ? Number(v) : v;
   render(false);
 };
+A['wz.back'] = () => {
+  wz.step = Math.max(0, wz.step - 1);
+  render(true);
+  $view.scrollTop = 0;
+};
+A['wz.next'] = () => {
+  if (wz.step === 1 && !wzTargets()) return toast('Enter your age, height and weight');
+  wz.step++;
+  render(true);
+  $view.scrollTop = 0;
+};
 function finishWelcome() {
   S.settings.onboarded = true;
+  wz.step = 0;
   save();
   bus.go('today');
 }
-A['wz.skip'] = finishWelcome;
+A['wz.skip'] = () => {
+  S.profile.name = wz.name.trim();
+  S.settings.unit = wz.unit;
+  finishWelcome();
+};
 A['wz.go'] = () => {
   S.profile.name = wz.name.trim();
   S.settings.unit = wz.unit;
-  const age = parseInt(wz.age, 10), height = parseInt(wz.height, 10), kg = toKg(wz.weight);
-  if (age && height && kg) {
-    Object.assign(S.profile, { sex: wz.sex, age, height, activity: wz.activity, goal: wz.goal });
-    S.targets = targetsFromProfile(S.profile, kg);
-    S.weights.push({ d: today(), kg });
-  } else if (wz.age || wz.height || wz.weight) {
-    return toast('Fill in age, height and weight, or skip');
+  const r = wzTargets();
+  if (r) {
+    Object.assign(S.profile, r.profile);
+    S.targets = r.t;
+    S.weights.push({ d: today(), kg: r.kg });
   }
   finishWelcome();
 };

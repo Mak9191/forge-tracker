@@ -5,6 +5,11 @@ import { cloud, accountCard, syncDisplayName } from '../cloud.js';
 import { streak, weekStart, workoutVolume, latestWeight, adaptive, targetsFromProfile, bests, exById } from '../calc.js';
 
 let range = 90;
+let tab = 'progress';
+A['me.tab'] = ({ t }) => {
+  tab = t;
+  bus.refresh();
+};
 const SITES = ['Waist', 'Chest', 'Arms', 'Thighs', 'Hips', 'Neck'];
 
 // ---------- body weight ----------
@@ -225,8 +230,8 @@ export function view() {
   return `<header class="top"><h1>Me</h1></header>
     <button class="profile" data-a="me.name"><span class="avatar">${esc((S.profile.name || 'Y').charAt(0).toUpperCase())}</span>
       <span class="row-main"><span class="card-title">${esc(S.profile.name || 'Add your name')}</span><span class="muted sm">Training since ${esc(shortDate(new Date(S.createdAt)))}</span></span>${icon('chev', 16)}</button>
-    ${accountCard()}
-    <div class="stats four card">${stat(S.workouts.length, 'Workouts')}${stat(thisWeek, 'This week')}${stat(streak(), 'Day streak')}${stat(num(Number(showW(totalVol, 0)) / 1000, 1) + '<small>k</small>', `${u} lifted`)}</div>
+    <div class="seg wide me-tabs"><button class="${tab === 'progress' ? 'on' : ''}" data-a="me.tab" data-t="progress">Progress</button><button class="${tab === 'settings' ? 'on' : ''}" data-a="me.tab" data-t="settings">Account and settings</button></div>
+    ${tab === 'progress' ? `<div class="stats four card">${stat(S.workouts.length, 'Workouts')}${stat(thisWeek, 'This week')}${stat(streak(), 'Day streak')}${stat(num(Number(showW(totalVol, 0)) / 1000, 1) + '<small>k</small>', `${u} lifted`)}</div>
 
     <section class="card"><div class="card-head"><div><div class="card-label">Body weight</div>
         <div class="big-num tnum">${lw ? showW(lw, 1) : '—'}<small> ${u}</small>${delta != null && delta !== 0 ? `<span class="delta">${delta > 0 ? '+' : '−'}${num(Math.abs(delta), 1)} ${u}</span>` : ''}</div></div>
@@ -242,9 +247,8 @@ export function view() {
     ${lifts ? `<div class="list">${lifts}</div>` : `<p class="muted sm pad">Your most-trained exercises and their records appear here.</p>`}
 
     <div class="sec-head"><h2>Measurements</h2><button class="link" data-a="ms.add">${icon('plus', 16)} Add</button></div>
-    <section class="card">${measures}</section>
-
-    <div class="sec-head"><h2>Settings</h2></div>
+    <section class="card">${measures}</section>` : `${accountCard()}
+    <div class="sec-head"><h2>Preferences</h2></div>
     <div class="list">
       <button class="row tap" data-a="set.targets">${icon('flame', 20)}<div class="row-main"><div class="row-title">Daily targets</div><div class="row-sub tnum">${num(T.kcal)} kcal · P ${T.p} · C ${T.c} · F ${T.f}</div></div>${icon('chev', 16)}</button>
       ${row('scale', 'Weight unit', sel('unit', [['kg', 'Kilograms'], ['lb', 'Pounds']]))}
@@ -254,11 +258,12 @@ export function view() {
       ${row('bolt', 'Sound when rest ends', toggle('sound'))}
       ${row('bell', 'Notify when rest ends', toggle('notify'))}
     </div>
-    <div class="list" style="margin-top:12px">
+    <div class="sec-head"><h2>Your data</h2></div>
+    <div class="list">
       ${tapRow('download', 'Download a backup', 'set.export')}
       ${tapRow('upload', 'Restore from a backup', 'set.import')}
       ${tapRow('trash', 'Erase all data', 'set.reset', 'danger-text')}
     </div>
     <input type="file" id="import-file" accept="application/json,.json" data-ch="set.import.file" hidden>
-    <p class="muted xs center" style="margin:18px 0 6px">Forge · ${cloud.user ? 'your data is stored on this device and in your account' : 'your data is stored on this device'}</p>`;
+    <p class="muted xs center" style="margin:18px 0 6px">Forge · ${cloud.user ? 'your data is stored on this device and in your account' : 'your data is stored on this device'}</p>`}`;
 }
