@@ -1,21 +1,29 @@
-// Activity feed: finished workouts from you and your friends, with likes and comments.
-import { S, showW, unit } from '../store.js';
+// Friend Verse feed: who is training now, friends' workouts (with likes and comments) and what they ate.
+import { S, showW, unit, today, addDays, parseKey } from '../store.js';
 import { A, bus, esc, icon, sheet, setSheet, sheetEl, toast, num, duration, shortDate, emptyState } from '../ui.js';
-import { using, exById, workoutVolume, workoutSets } from '../calc.js';
+import { using, exById, workoutVolume, workoutSets, dayTotals } from '../calc.js';
 import { cloud } from '../cloud.js';
-import { friendsList, social } from './friends.js';
+import { V, friendsList, social, myId, avatarOf, verseTop, gate, addFriendBtn } from './friends.js';
 import { workoutDetail } from './train.js';
 import { thumb } from '../pics.js';
 
-const myId = () => (cloud.user ? cloud.user.id : 'me');
 const keyOf = (owner, wid) => `${owner}:${wid}`;
 
-function posts() {
-  const mine = S.workouts.map((w) => ({ w, owner: myId(), me: true, name: S.profile.name || 'You', username: cloud.profile ? cloud.profile.username : '', state: S }));
-  const theirs = friendsList().flatMap((f) => f.state.workouts.map((w) => ({ w, owner: f.id, name: f.name, username: f.username, state: f.state })));
-  return [...mine, ...theirs].sort((a, b) => b.w.end - a.w.end).slice(0, 30);
+let filter = 'all';
+/** When a food entry was logged, read from its id (ids start with the time they were made). */
+function entryTime(e, day) {
+  const t = parseInt(String(e.id).slice(0, -5), 36);
+  return t > 1e12 && t < Date.now() + 864e5 ? t : parseKey(day).getTime() + 12 * 3600e3;
 }
-const find = (owner, wid) => posts().find((p) => p.owner === owner && p.w.id === wid);
+function posts() {
+  const mine = S.workouts.map((w) => ({ type: 'workout', w, ts: w.end, owner: myId(), me: true, name: S.profile.name || 'You', username: cloud.profile ? cloud.profile.username : '', state: S }));
+  const theirs = friendsList().flatMap((f) => f.state.workouts.map((w) => ({ type: 'workout', w, ts: w.end, owner: f.id, name: f.name, username: f.username, state: f.state, p: f })));
+  const days = [today(), addDays(today(), -1), addDays(today(), -2)];
+  const food = friendsList().filter((f) => f.shareFood).flatMap((f) => days.filter((d) => (f.state.foodLog[d] || []).length)
+    .map((d) => ({ type: 'food', day: d, ts: Math.max(...f.state.foodLog[d].map((e) => entryTime(e, d))), owner: f.id, name: f.name, username: f.username, state: f.state, p: f })));
+  return [...mine, ...theirs, ...food].filter((x) => filter === 'all' || x.type === filter).sort((a, b) => b.ts - a.ts).slice(0, 40);
+}
+const find = (owner, wid) => posts().find((p) => p.type === 'workout' && p.owner === owner && p.w.id === wid);
 
 function since(ts) {
   const min = Math.floor((Date.now() - ts) / 60000);
@@ -27,6 +35,7 @@ function since(ts) {
   return shortDate(new Date(ts));
 }
 const avatar = (name) => `<span class="avatar sm">${esc((name || 'Y').charAt(0).toUpperCase())}</span>`;
+const headOf = (p, line) => `<div class="post-head">${p.p ? `<button class="plain-btn" data-a="fr.open" data-id="${p.owner}">${avatarOf(p.p)}</button>` : avatar(p.name)}<div class="row-main"><div class="row-title">${esc(p.me ? S.profile.name || 'You' : p.name)}</div><div class="row-sub">${line}</div></div></div>`;
 const who = (id) => (id === myId() ? { name: 'You' } : social.names.get(id) || { name: 'Someone' });
 
 function card(p) {
@@ -43,7 +52,7 @@ function card(p) {
   const first = likes.length ? who(likes[0]).name : '';
   const likeLine = likes.length ? `${esc(first)}${likes.length > 1 ? ` and ${likes.length - 1} more` : ''} liked this` : '';
   return `<article class="card post">
-    <div class="post-head">${avatar(p.name)}<div class="row-main"><div class="row-title">${esc(p.me ? (S.profile.name || 'You') : p.name)}</div><div class="row-sub">${esc(since(w.end))}${p.username ? ' · @' + esc(p.username) : ''}</div></div></div>
+    ${headOf(p, `${esc(since(w.end))} · finished a workout`)}
     <button class="post-body" data-a="post.open" ${attrs}>
       <div class="post-title">${esc(w.name)}${(w.prs || []).length ? `<span class="medal">${icon('trophy', 13)} ${w.prs.length} ${w.prs.length === 1 ? 'record' : 'records'}</span>` : ''}</div>
       ${body}</button>
@@ -145,13 +154,39 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.id === 'cm-in') A['post.send'](null, sheetEl().querySelector('[data-a="post.send"]'));
 });
 
+// ---------- what a friend ate ----------
+function foodCard(p) {
+  return using(p.state, () => {
+    const t = dayTotals(p.day), T = p.state.targets, log = p.state.foodLog[p.day] || [];
+    const label = p.day === today() ? 'today' : p.day === addDays(today(), -1) ? 'yesterday' : since(p.ts).toLowerCase();
+    const items = log.slice(-4).reverse().map((e) => `<div class="post-food"><span><b>${esc(e.meal)}</b> ${esc(e.name)}</span><span class="tnum">${num(e.kcal * e.qty)}</span></div>`).join('');
+    return `<article class="card post">
+      ${headOf(p, `${esc(since(p.ts))} · food ${label}`)}
+      <button class="post-body" data-a="fr.open" data-id="${p.owner}" data-tab="food" data-day="${p.day}">
+        <div class="post-title tnum">${num(t.kcal)} <small>of ${num(T.kcal)} kcal</small></div>
+        <div class="track" style="margin:8px 0 10px"><div class="fill" style="width:${Math.min(100, T.kcal ? (t.kcal / T.kcal) * 100 : 0)}%"></div></div>
+        <div class="post-macros tnum"><span><i class="sw p"></i>Protein ${num(t.p)} g</span><span><i class="sw c"></i>Carbs ${num(t.c)} g</span><span><i class="sw f"></i>Fat ${num(t.f)} g</span></div>
+        <div class="post-list">${items}</div>
+        <div class="post-more">${log.length > 4 ? `See all ${log.length} foods` : 'See the full day'}</div></button></article>`;
+  });
+}
+
 // ---------- view ----------
-export function feedHTML() {
+A['feed.filter'] = ({ f }) => {
+  filter = f;
+  bus.refresh();
+};
+export function view() {
+  const g = gate();
+  if (g) return verseTop('Feed') + g;
+  const friends = friendsList();
+  const strip = friends.length ? `<div class="people-row">${friends.map((f) => `<button class="pp" data-a="fr.open" data-id="${f.id}">${avatarOf(f, 'md')}<span>${esc(f.name.split(' ')[0])}</span>
+      <em>${f.sum.live ? 'Live' : f.sum.last && new Date(f.sum.last).toDateString() === new Date().toDateString() ? 'Trained' : ''}</em></button>`).join('')}</div>` : '';
   const list = posts();
-  const hasFriends = friendsList().length > 0;
-  const head = `<div class="sec-head"><h2>Activity</h2>${hasFriends ? '' : `<button class="link" data-a="go" data-to="friends">${icon('plus', 16)} Add friends</button>`}</div>`;
-  if (!list.length) {
-    return head + emptyState('users', 'Nothing here yet', 'Finish a workout and it appears here. Add friends to see theirs and cheer each other on.', `<button class="btn soft" data-a="go" data-to="train">Start a workout</button>`);
-  }
-  return head + list.map(card).join('') + (hasFriends ? '' : `<p class="muted sm center" style="margin:6px 0 4px">Add friends to see their workouts here.</p>`);
+  const chips = `<div class="chips">${[['all', 'Everything'], ['workout', 'Workouts'], ['food', 'Food']].map(([f, l]) => `<button class="chip${filter === f ? ' on' : ''}" data-a="feed.filter" data-f="${f}">${l}</button>`).join('')}</div>`;
+  let body;
+  if (!friends.length) body = emptyState('users', 'Your feed is quiet', 'Add a friend and their workouts and meals show up here.', `<button class="btn soft" data-a="fr.add">Add a friend</button>`) + list.map(card).join('');
+  else if (!list.length) body = `<p class="muted sm pad center">Nothing here yet. When you or your friends log something, it appears here.</p>`;
+  else body = list.map((p) => (p.type === 'food' ? foodCard(p) : card(p))).join('');
+  return `${verseTop('Feed', addFriendBtn())}${strip}${friends.length ? chips : ''}${body}`;
 }

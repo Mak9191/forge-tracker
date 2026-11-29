@@ -8,16 +8,18 @@ import * as workoutV from './views/workout.js';
 import * as foodV from './views/food.js';
 import * as friendsV from './views/friends.js';
 import * as meV from './views/me.js';
+import * as feedV from './views/feed.js';
+import * as rankV from './views/rank.js';
+import * as chalV from './views/challenges.js';
+import { refreshProfile } from './views/profile.js';
 import { init as cloudInit } from './cloud.js';
 
-const TABS = [
-  ['today', 'Home', 'home'],
-  ['train', 'Train', 'dumbbell'],
-  ['food', 'Food', 'food'],
-  ['friends', 'Friends', 'users'],
-  ['me', 'Me', 'user'],
-];
-const VIEWS = { today: todayV, train: trainV, workout: workoutV, food: foodV, friends: friendsV, me: meV, welcome: { view: welcomeView } };
+// Two worlds: "My space" for your own training and food, and "Friend Verse" for everything about friends.
+const TABS_ME = [['today', 'Home', 'home'], ['train', 'Train', 'dumbbell'], ['food', 'Food', 'food'], ['me', 'Me', 'user']];
+const TABS_VERSE = [['v-feed', 'Feed', 'feed'], ['v-rank', 'Ranking', 'trophy'], ['v-chal', 'Challenges', 'flag'], ['v-people', 'Friends', 'users']];
+const VIEWS = { today: todayV, train: trainV, workout: workoutV, food: foodV, me: meV, welcome: { view: welcomeView }, 'v-feed': feedV, 'v-rank': rankV, 'v-chal': chalV, 'v-people': friendsV };
+const inVerse = (r) => r.startsWith('v-');
+const last = { me: 'today', verse: 'v-feed' };
 
 let route = S.settings.onboarded ? 'today' : 'welcome';
 const $view = document.getElementById('view');
@@ -41,8 +43,16 @@ function drawTabs() {
   document.getElementById('mini').innerHTML = mini
     ? `<button class="mini" data-a="go" data-to="workout"><span class="live-dot"></span><span class="row-main"><b>${esc(S.active.name)}</b><span class="muted xs">Workout in progress · <span class="tnum" data-elapsed></span></span></span><span class="btn primary sm">Resume</span></button>`
     : '';
-  $tabs.innerHTML = TABS.map(([id, label, ic]) =>
-    `<button class="tab${route === id ? ' on' : ''}" data-a="go" data-to="${id}" aria-current="${route === id ? 'page' : 'false'}">${icon(ic, 22)}<span>${label}</span>${(id === 'train' && S.active) || (id === 'friends' && friendsV.pendingCount()) ? '<i class="tab-dot"></i>' : ''}</button>`).join('');
+  const verse = inVerse(route);
+  document.body.classList.toggle('verse', verse);
+  const invites = friendsV.V.challenges.filter((c) => c.members.some((m) => m.id === friendsV.myId() && !m.joined)).length;
+  const news = friendsV.pendingCount() + friendsV.unread() + invites;
+  const tabs = (verse ? TABS_VERSE : TABS_ME).map(([id, label, ic]) =>
+    `<button class="tab${route === id ? ' on' : ''}" data-a="go" data-to="${id}" aria-current="${route === id ? 'page' : 'false'}">${icon(ic, 22)}<span>${label}</span>${(id === 'train' && S.active) || (id === 'v-people' && friendsV.pendingCount()) || (id === 'v-chal' && invites) ? '<i class="tab-dot"></i>' : ''}</button>`).join('');
+  const swap = verse
+    ? `<button class="tab swap" data-a="verse.exit" aria-label="Back to My space">${icon('user', 20)}<span>My space</span></button>`
+    : `<button class="tab swap" data-a="verse.enter" aria-label="Open Friend Verse${news ? `, ${news} new` : ''}">${icon('planet', 20)}<span>Friend Verse</span>${news ? `<i class="tab-count">${news > 9 ? '9+' : news}</i>` : ''}</button>`;
+  $tabs.innerHTML = tabs + swap;
 }
 
 function render(animate) {
@@ -56,14 +66,28 @@ function render(animate) {
 
 bus.refresh = () => render(false);
 bus.go = (to) => {
+  if (to === 'friends') to = 'v-people';
   if (to === 'food' && route !== 'food') foodV.setDay(today());
   const changed = to !== route;
+  // crossing between the two worlds gets its own transition
+  if (VIEWS[to] && to !== 'workout' && to !== 'welcome' && route !== 'welcome' && inVerse(to) !== inVerse(route)) {
+    const app = document.getElementById('app');
+    app.classList.remove('warp');
+    void app.offsetWidth;
+    app.classList.add('warp');
+  }
+  if (to !== 'workout' && to !== 'welcome') last[inVerse(to) ? 'verse' : 'me'] = to;
   route = to;
   render(changed);
   if (changed) $view.scrollTop = 0;
 };
 A.go = ({ to }) => bus.go(to);
-bus.friendsChanged = () => (route === 'friends' || route === 'today' ? render(false) : drawTabs());
+A['verse.enter'] = () => bus.go(last.verse);
+A['verse.exit'] = () => bus.go(last.me);
+bus.friendsChanged = () => {
+  inVerse(route) || route === 'today' ? render(false) : drawTabs();
+  refreshProfile();
+};
 bus.signedIn = () => friendsV.loadFriends(true);
 bus.signedOut = () => friendsV.resetFriends();
 // after cloud data lands on this device

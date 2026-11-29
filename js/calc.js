@@ -221,6 +221,43 @@ export function weekStats(k = today()) {
   };
 }
 
+/** Totals between two dates (inclusive), used for challenges and recaps. */
+export function rangeStats(start, end) {
+  const inR = (k) => k >= start && k <= end;
+  const ws = D.workouts.filter((w) => inR(dkey(new Date(w.start))));
+  const days = new Set(ws.map((w) => dkey(new Date(w.start))));
+  let protein = 0, target = 0;
+  for (const [k, v] of Object.entries(D.foodLog)) {
+    if (!inR(k) || !v.length) continue;
+    days.add(k);
+    if (dayTotals(k).p >= D.targets.p * 0.9) protein++;
+    if (onTarget(k)) target++;
+  }
+  const prs = ws.reduce((n, w) => n + (w.prs ? w.prs.length : 0), 0);
+  return {
+    workouts: ws.length,
+    volume: ws.reduce((n, w) => n + workoutVolume(w), 0),
+    active_days: days.size,
+    protein_days: protein,
+    score: ws.length * 20 + target * 10 + prs * 15 + days.size * 5,
+  };
+}
+
+/** Working sets per muscle group this week. */
+export function muscleSplit(k = today()) {
+  const days = weekDays(k), out = {};
+  for (const g of Object.keys(GROUPS)) out[g] = 0;
+  for (const w of D.workouts) {
+    if (!days.includes(dkey(new Date(w.start)))) continue;
+    for (const e of w.exercises) {
+      const m = exById(e.exId).muscle;
+      const g = Object.keys(GROUPS).find((x) => GROUPS[x].includes(m));
+      if (g) out[g] += e.sets.filter((s) => s.t !== 'w').length;
+    }
+  }
+  return out;
+}
+
 // ---------- smart workout ----------
 /** Days since each muscle group was last trained (Infinity if never). */
 export function groupRecency() {

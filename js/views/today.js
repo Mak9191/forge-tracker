@@ -4,9 +4,8 @@ import { A, bus, esc, icon, sheet, num, longDate, ago } from '../ui.js';
 import { streak, weekDays, weeklyScore, workoutDays, latestWeight, exById } from '../calc.js';
 import { summaryCard, waterCard } from './food.js';
 import { cloud } from '../cloud.js';
-import { feedHTML } from './feed.js';
 import { dayTotals } from '../calc.js';
-import { friendCount, loadFriends } from './friends.js';
+import { V, friendCount, loadFriends, avatarOf } from './friends.js';
 
 A['score.info'] = () => {
   const s = weeklyScore();
@@ -28,7 +27,7 @@ function gettingStarted() {
     [S.workouts.length > 0, 'Do your first workout', 'Pick a ready-made routine and start', 'data-a="go" data-to="train"'],
     [S.weights.length > 0, 'Log your body weight', 'See your trend over time', 'data-a="wt.log"'],
     [!!cloud.user, 'Create your account', 'Back up your data and use it on any device', 'data-a="au.open" data-m="up"'],
-    [friendCount() > 0, 'Add a friend', 'See each other\'s progress and compete', 'data-a="go" data-to="friends"'],
+    [friendCount() > 0, 'Add a friend', 'See each other\'s progress and compete', 'data-a="go" data-to="v-people"'],
   ];
   const done = steps.filter((s) => s[0]).length;
   if (done === steps.length) return '';
@@ -70,10 +69,34 @@ export function view() {
           <div class="muted xs">Pick a ready-made one</div><span class="tile-cta on">Choose ${icon('chev', 14)}</span></button>`;
   }
 
+  // a window into Friend Verse
+  const friends = V.friends, live = friends.filter((f) => f.sum.live), trained = friends.filter((f) => f.sum.last && dkey(new Date(f.sum.last)) === k);
+  const peekText = !cloud.user || !friends.length ? ['Friend Verse', 'See what your friends eat and train, and compete with them']
+    : live.length ? [`${esc(live[0].name)} is training right now`, live.length > 1 ? `and ${live.length - 1} more of your friends` : 'Tap to watch their workout']
+    : trained.length ? [`${trained.length} of your friends trained today`, 'See their workouts and meals'] : ['No friend has trained yet today', 'Be the first, then nudge them'];
+  const peek = `<button class="card peek" data-a="verse.enter"><span class="peek-ic">${icon('planet', 22)}</span>
+      <div class="row-main"><div class="card-title">${peekText[0]}</div><div class="muted sm">${peekText[1]}</div></div>
+      ${friends.length ? `<span class="peek-avs">${friends.slice(0, 3).map((f) => avatarOf(f)).join('')}</span>` : ''}${icon('chev', 16)}</button>`;
+
+  const score = weeklyScore(), trainedDays = workoutDays();
+  const week = weekDays(k).map((d) => {
+    const cls = [d === k ? 'today' : '', trainedDays.has(d) ? 'done' : (S.foodLog[d] || []).length ? 'logged' : '', d > k ? 'future' : ''].join(' ');
+    return `<div class="wk ${cls}"><span>${'SMTWTFS'[parseKey(d).getDay()]}</span><i>${trainedDays.has(d) ? icon('check', 14, 2.6) : parseKey(d).getDate()}</i></div>`;
+  }).join('');
+  const lw = latestWeight(), lastW = S.weights[S.weights.length - 1];
+
   return `<header class="top hero"><div class="hero-row"><div class="eyebrow">${esc(longDate(now))}</div>
       <div class="streak${st ? ' on' : ''}" data-tip="Days in a row with a workout or food logged">${icon('flame', 15)}<b class="tnum">${st}</b><span>day streak</span></div></div>
       <h1>${hello}${S.profile.name ? ', ' + esc(S.profile.name.split(' ')[0]) : ''}</h1></header>
     ${gettingStarted()}
     <div class="tiles">${food}${train}</div>
-    ${feedHTML()}`;
+    ${peek}
+    <section class="card"><div class="card-head"><div class="card-label">This week</div>
+        <button class="score" data-a="score.info">Weekly score <b class="tnum">${score.total}</b> ${icon('chev', 14)}</button></div>
+      <div class="week">${week}</div>
+      <div class="legend"><span><i class="key-dot done"></i>Trained</span><span><i class="key-dot logged"></i>Food logged</span></div></section>
+    ${waterCard(k)}
+    <section class="card slim"><div class="row-main"><div class="card-label">${icon('scale', 14)} Body weight</div>
+        <div class="card-title lg tnum">${lw ? `${showW(lw, 1)} <small>${unit()}</small>` : 'Not logged yet'}</div>${lastW ? `<div class="muted xs">${esc(ago(parseKey(lastW.d).getTime()))}</div>` : ''}</div>
+      <button class="btn soft sm" data-a="wt.log">${icon('plus', 16)} Log</button></section>`;
 }
