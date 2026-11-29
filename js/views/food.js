@@ -1,7 +1,8 @@
 // Food tab: daily diary, food search (saved, built-in, online), barcode lookup, water.
 import { S, save, uid, today, addDays, parseKey } from '../store.js';
 import { A, bus, esc, icon, sheet, setSheet, sheetEl, closeSheet, closeAllSheets, toast, num, ring, macroBar, longDate } from '../ui.js';
-import { dayTotals } from '../calc.js';
+import { dayTotals, macroCfg, latestWeight } from '../calc.js';
+import { showW, unit } from '../store.js';
 import { FOODS } from '../data.js';
 
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
@@ -305,6 +306,12 @@ export function summaryCard(k, tap = false) {
   </section>`;
 }
 
+function targetLine() {
+  const m = macroCfg(), kg = latestWeight();
+  const text = m.mode === 'weight' && kg ? `Targets for ${showW(kg, 1)} ${unit()}: protein ${m.pk} g/kg, fat ${m.fk} g/kg` : 'Your own gram targets';
+  return `<button class="target-line" data-a="set.targets">${icon('sliders', 15)}<span>${text}</span><b>Change</b></button>`;
+}
+
 export function view() {
   const log = S.foodLog[day] || [], isToday = day === today();
   const label = isToday ? 'Today' : day === addDays(today(), -1) ? 'Yesterday' : longDate(parseKey(day));
@@ -323,6 +330,7 @@ export function view() {
       <button class="daynav-label" data-a="fd.today">${esc(label)}</button>
       <button class="icon-btn" data-a="fd.day" data-d="1" aria-label="Next day" ${isToday ? 'disabled' : ''}>${icon('chev', 18)}</button></div></header>
     ${summaryCard(day)}
+    ${targetLine()}
     ${canCopy ? `<button class="btn soft block" data-a="fd.copy" style="margin-bottom:12px">Copy meals from the day before</button>` : ''}
     ${meals}
     ${waterCard(day)}`;

@@ -1,7 +1,9 @@
 // App shell: routing, tab bar, event delegation, theme, onboarding.
 import { S, save, today, toKg } from './store.js';
 import { A, bus, esc, icon, resetCharts, closeAllSheets, toast } from './ui.js';
-import { targetsFromProfile } from './calc.js';
+import { targetsFromProfile, macroFromTargets } from './calc.js';
+import './views/targets.js';
+import './views/calendar.js';
 import * as todayV from './views/today.js';
 import * as trainV from './views/train.js';
 import * as workoutV from './views/workout.js';
@@ -205,6 +207,7 @@ A['wz.go'] = () => {
     Object.assign(S.profile, r.profile);
     S.targets = r.t;
     S.weights.push({ d: today(), kg: r.kg });
+    S.settings.macro = macroFromTargets(r.kg);
   }
   finishWelcome();
 };

@@ -150,6 +150,34 @@ export function targetsFromProfile(p, kg) {
   return { kcal, p: protein, c: carbs, f: fat };
 }
 
+const r1 = (n) => Math.round(n * 10) / 10;
+/** Protein and fat as grams per kg of body weight; carbs take whatever calories are left. */
+export function macroPlan(kcal, kg, pk, fk) {
+  const p = Math.round(kg * pk), f = Math.round(kg * fk);
+  const c = Math.round((kcal - p * 4 - f * 9) / 4);
+  return { kcal, p, f, c: Math.max(0, c), short: c < 0 };
+}
+/** The per-kg rates behind the current targets: the saved ones, or worked out from today's grams and weight. */
+export function macroCfg() {
+  if (S.settings.macro) return S.settings.macro;
+  const kg = latestWeight();
+  if (!kg) return { mode: 'custom', pk: 2, fk: 0.9, auto: true };
+  return { mode: 'weight', pk: r1(S.targets.p / kg), fk: r1(S.targets.f / kg), auto: true };
+}
+export const macroFromTargets = (kg) => ({ mode: 'weight', pk: r1(S.targets.p / kg), fk: r1(S.targets.f / kg), auto: true });
+/**
+ * Re-fit the gram targets to the current weight and calories.
+ * Returns the new targets when they changed, otherwise null.
+ */
+export function applyMacros(onlyIfAuto = false) {
+  const m = macroCfg(), kg = S.weights.length ? S.weights[S.weights.length - 1].kg : null;
+  if (m.mode !== 'weight' || !kg || (onlyIfAuto && m.auto === false)) return null;
+  const t = macroPlan(S.targets.kcal, kg, m.pk, m.fk), T = S.targets;
+  if (t.p === T.p && t.c === T.c && t.f === T.f) return null;
+  S.targets = { kcal: T.kcal, p: t.p, c: t.c, f: t.f };
+  return S.targets;
+}
+
 export function latestWeight() {
   return D.weights.length ? D.weights[D.weights.length - 1].kg : null;
 }

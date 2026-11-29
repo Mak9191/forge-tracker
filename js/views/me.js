@@ -3,7 +3,7 @@ import { S, save, flush, today, parseKey, addDays, showW, toKg, unit, dkey, expo
 import { A, bus, esc, icon, sheet, sheetEl, closeSheet, confirmSheet, toast, num, lineChart, barChart, shortDate } from '../ui.js';
 import { cloud, accountCard, syncDisplayName } from '../cloud.js';
 import { thumb } from '../pics.js';
-import { streak, weekStart, workoutVolume, latestWeight, adaptive, targetsFromProfile, bests, exById } from '../calc.js';
+import { streak, weekStart, workoutVolume, latestWeight, adaptive, targetsFromProfile, bests, exById, applyMacros, macroFromTargets } from '../calc.js';
 
 let range = 90;
 let tab = 'progress';
@@ -29,9 +29,12 @@ A['wt.save'] = () => {
   S.weights = S.weights.filter((w) => w.d !== d);
   S.weights.push({ d, kg });
   S.weights.sort((a, b) => (a.d < b.d ? -1 : 1));
+  // targets follow body weight, unless the user switched that off
+  const t = applyMacros(true);
   save();
   closeSheet();
   bus.refresh();
+  if (t) toast(`Targets updated for your new weight: protein ${t.p} g, carbs ${t.c} g, fat ${t.f} g`);
 };
 A['me.range'] = ({ r }) => {
   range = Number(r);
@@ -66,25 +69,6 @@ A['me.name.save'] = () => {
   bus.refresh();
 };
 
-const targetsHTML = () => {
-  const T = S.targets;
-  const f = (id, label, v) => `<label class="field"><span>${label}</span><input class="input" id="${id}" inputmode="numeric" value="${v}"></label>`;
-  return `<h2 class="sh-title">Daily targets</h2>
-    <div class="grid2" style="margin-top:12px">${f('tg-kcal', 'Calories', T.kcal)}${f('tg-p', 'Protein, g', T.p)}${f('tg-c', 'Carbs, g', T.c)}${f('tg-f', 'Fat, g', T.f)}</div>
-    <button class="btn primary block" data-a="tg.save" style="margin-top:14px">Save targets</button>
-    <button class="btn ghost block" data-a="tg.calc" style="margin-top:8px">Work them out from my body stats</button>`;
-};
-A['set.targets'] = () => sheet(targetsHTML());
-A['tg.save'] = () => {
-  const el = sheetEl(), v = (id) => Math.max(0, Math.round(parseFloat(el.querySelector(id).value) || 0));
-  const t = { kcal: v('#tg-kcal'), p: v('#tg-p'), c: v('#tg-c'), f: v('#tg-f') };
-  if (t.kcal < 800) return toast('Calories look too low');
-  S.targets = t;
-  save();
-  closeSheet();
-  bus.refresh();
-  toast('Targets updated');
-};
 A['tg.calc'] = () => {
   const p = S.profile, w = latestWeight();
   const opt = (v, label, cur) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${label}</option>`;
@@ -105,6 +89,7 @@ A['tg.apply'] = () => {
   Object.assign(S.profile, { sex: q('#pf-sex'), age: parseInt(q('#pf-age'), 10) || 25, height: parseInt(q('#pf-h'), 10) || 175, activity: Number(q('#pf-act')), goal: q('#pf-goal') });
   S.targets = targetsFromProfile(S.profile, kg);
   if (!S.weights.some((w) => w.d === today())) S.weights.push({ d: today(), kg });
+  S.settings.macro = macroFromTargets(kg);
   save();
   closeSheet();
   closeSheet();
@@ -113,6 +98,7 @@ A['tg.apply'] = () => {
 };
 A['tg.adapt'] = ({ kcal }) => {
   S.targets.kcal = Number(kcal);
+  applyMacros();
   save();
   bus.refresh();
   toast('Calorie target updated');
@@ -240,6 +226,7 @@ export function view() {
       ${lineChart(wpts, { unit: u, empty: 'Log your weight on two days to see the trend' })}
       <div class="seg">${[[30, '1M'], [90, '3M'], [365, '1Y'], [0, 'All']].map(([r, l]) => `<button class="${range === r ? 'on' : ''}" data-a="me.range" data-r="${r}">${l}</button>`).join('')}</div></section>
 
+    <button class="card slim tapcard" data-a="cal.open">${icon('clock', 20)}<div class="row-main"><div class="card-title">Calendar</div><div class="muted sm">Every day at a glance: trained, on target or missed</div></div>${icon('chev', 16)}</button>
     <section class="card"><div class="card-label">Workouts per week</div>${barChart(bars)}</section>
 
     <section class="card"><div class="card-label">${icon('spark', 14)} Adaptive calories</div>${adapt}</section>

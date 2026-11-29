@@ -93,8 +93,8 @@ export function view() {
     ${peek}
     <section class="card"><div class="card-head"><div class="card-label">This week</div>
         <button class="score" data-a="score.info">Weekly score <b class="tnum">${score.total}</b> ${icon('chev', 14)}</button></div>
-      <div class="week">${week}</div>
-      <div class="legend"><span><i class="key-dot done"></i>Trained</span><span><i class="key-dot logged"></i>Food logged</span></div></section>
+      <button class="week-btn" data-a="cal.open" aria-label="Open calendar"><div class="week">${week}</div>
+      <div class="legend"><span><i class="key-dot done"></i>Trained</span><span><i class="key-dot logged"></i>Food logged</span><span class="accent-text">Open calendar ${icon('chev', 12)}</span></div></button></section>
     ${waterCard(k)}
     <section class="card slim"><div class="row-main"><div class="card-label">${icon('scale', 14)} Body weight</div>
         <div class="card-title lg tnum">${lw ? `${showW(lw, 1)} <small>${unit()}</small>` : 'Not logged yet'}</div>${lastW ? `<div class="muted xs">${esc(ago(parseKey(lastW.d).getTime()))}</div>` : ''}</div>
