@@ -234,7 +234,7 @@ export function view() {
     ${tab === 'progress' ? `<div class="stats four card">${stat(S.workouts.length, 'Workouts')}${stat(thisWeek, 'This week')}${stat(streak(), 'Day streak')}${stat(num(Number(showW(totalVol, 0)) / 1000, 1) + '<small>k</small>', `${u} lifted`)}</div>
 
     <section class="card"><div class="card-head"><div><div class="card-label">Body weight</div>
-        <div class="big-num tnum">${lw ? showW(lw, 1) : '—'}<small> ${u}</small>${delta != null && delta !== 0 ? `<span class="delta">${delta > 0 ? '+' : '−'}${num(Math.abs(delta), 1)} ${u}</span>` : ''}</div></div>
+        <div class="big-num tnum">${lw ? `${showW(lw, 1)}<small> ${u}</small>` : '<small style="font-size:15px">No weigh-ins yet</small>'}${delta != null && delta !== 0 ? `<span class="delta">${delta > 0 ? '+' : '−'}${num(Math.abs(delta), 1)} ${u}</span>` : ''}</div></div>
         <button class="btn soft sm" data-a="wt.log">${icon('plus', 16)} Log</button></div>
       ${lineChart(wpts, { unit: u, empty: 'Log your weight on two days to see the trend' })}
       <div class="seg">${[[30, '1M'], [90, '3M'], [365, '1Y'], [0, 'All']].map(([r, l]) => `<button class="${range === r ? 'on' : ''}" data-a="me.range" data-r="${r}">${l}</button>`).join('')}</div></section>

@@ -57,7 +57,7 @@ export function view() {
 
   let train;
   if (S.active) {
-    train = `<button class="card resume" data-a="go" data-to="workout"><span class="live-dot"></span><div class="row-main"><div class="card-title">${esc(S.active.name)}</div><div class="muted sm">Workout in progress · <span data-elapsed></span></div></div><span class="btn primary sm">Resume</span></button>`;
+    train = '';
   } else {
     const r = nextRoutine();
     const doneToday = S.workouts.some((w) => dkey(new Date(w.start)) === k);

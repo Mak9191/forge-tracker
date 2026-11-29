@@ -51,11 +51,29 @@ A['wo.check'] = ({ e, s }) => {
   save();
   bus.refresh();
 };
+const SET_TYPES = [['n', 'Normal', 'A regular working set'], ['w', 'Warm-up', 'Light set, not counted in your records'], ['d', 'Drop set', 'Straight after the last set, with less weight'], ['f', 'To failure', 'Taken until you could not do another rep']];
+const setLabel = (t, n) => (t === 'n' ? n : t.toUpperCase());
 A['wo.type'] = ({ e, s }) => {
-  const set = W().exercises[e].sets[s];
-  set.t = set.t === 'w' ? 'n' : 'w';
+  const ex = W().exercises[e], set = ex.sets[s];
+  sheet(`<div class="sh-eyebrow">${esc(exById(ex.exId).name)}</div><h2 class="sh-title">Set options</h2>
+    <div class="opts" style="margin-top:14px">${SET_TYPES.map(([t, title, text]) => `<button class="opt${set.t === t ? ' on' : ''}" data-a="wo.settype" data-e="${e}" data-s="${s}" data-t="${t}"><span class="set-n type-${t}" style="width:38px">${t === 'n' ? '1' : t.toUpperCase()}</span><span class="opt-main"><b>${title}</b><span>${text}</span></span><i class="opt-mark">${icon('check', 14, 2.6)}</i></button>`).join('')}</div>
+    ${ex.sets.length > 1 ? `<button class="btn ghost danger-text block" data-a="wo.delset" data-e="${e}" data-s="${s}" style="margin-top:14px">${icon('trash', 18)} Remove this set</button>` : ''}`);
+};
+A['wo.settype'] = ({ e, s, t }) => {
+  W().exercises[e].sets[s].t = t;
   save();
+  closeSheet();
   bus.refresh();
+};
+A['wo.delset'] = ({ e, s }) => {
+  W().exercises[e].sets.splice(Number(s), 1);
+  save();
+  closeSheet();
+  bus.refresh();
+};
+A['wo.note'] = ({ e }, el) => {
+  W().exercises[e].note = el.value;
+  save();
 };
 A['wo.fill'] = ({ e, s }) => {
   const ex = W().exercises[e], g = ghost(ex, s);
@@ -66,12 +84,6 @@ A['wo.fill'] = ({ e, s }) => {
 };
 A['wo.addset'] = ({ e }) => {
   W().exercises[e].sets.push({ t: 'n', w: null, r: null, done: false });
-  save();
-  bus.refresh();
-};
-A['wo.rmset'] = ({ e }) => {
-  const sets = W().exercises[e].sets;
-  if (sets.length > 1) sets.pop();
   save();
   bus.refresh();
 };
@@ -213,7 +225,7 @@ A['wo.discard'] = () =>
 A['wo.finish'] = () => {
   const w = W();
   const exercises = w.exercises
-    .map((e) => ({ exId: e.exId, reps: e.reps, sets: e.sets.filter((s) => s.done).map(({ t, w, r }) => ({ t, w, r })) }))
+    .map((e) => ({ exId: e.exId, reps: e.reps, ...(e.note && e.note.trim() ? { note: e.note.trim() } : {}), sets: e.sets.filter((s) => s.done).map(({ t, w, r }) => ({ t, w, r })) }))
     .filter((e) => e.sets.length);
   if (!exercises.length) return toast('Tick off at least one set, or discard the workout');
   const undone = w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
@@ -259,9 +271,9 @@ export function view() {
     let n = 0;
     const rows = ex.sets.map((s, si) => {
       const g = ghost(ex, si);
-      const label = s.t === 'w' ? 'W' : ++n;
-      return `<div class="set${s.done ? ' done' : ''}${s.t === 'w' ? ' warm' : ''}">
-        <button class="set-n" data-a="wo.type" data-e="${ei}" data-s="${si}" aria-label="Toggle warm-up set">${label}</button>
+      const label = setLabel(s.t, s.t === 'n' ? ++n : 0);
+      return `<div class="set${s.done ? ' done' : ''}">
+        <button class="set-n type-${s.t}" data-a="wo.type" data-e="${ei}" data-s="${si}" aria-label="Set options">${label}</button>
         <button class="set-prev tnum" data-a="wo.fill" data-e="${ei}" data-s="${si}" ${g.prev ? '' : 'disabled'}>${g.prev ? `${showW(g.prev.w)} × ${g.prev.r}` : '—'}</button>
         <input class="set-in tnum" inputmode="decimal" data-in="wo.w" data-e="${ei}" data-s="${si}" value="${s.w != null ? showW(s.w) : ''}" placeholder="${g.w != null ? showW(g.w) : '0'}" aria-label="Weight">
         <input class="set-in tnum" inputmode="numeric" data-in="wo.r" data-e="${ei}" data-s="${si}" value="${s.r ?? ''}" placeholder="${g.r ?? '0'}" aria-label="Reps">
@@ -271,11 +283,11 @@ export function view() {
     return `<section class="card ex">
       <div class="ex-head"><button class="ex-title" data-a="ex.show" data-id="${esc(ex.exId)}">${esc(e.name)}</button>
         <button class="icon-btn subtle" data-a="wo.menu" data-e="${ei}" aria-label="Exercise options">${icon('more', 20)}</button></div>
+      <input class="ex-note" data-in="wo.note" data-e="${ei}" value="${esc(ex.note || '')}" placeholder="Add a note for this exercise" maxlength="120" aria-label="Exercise note">
       ${sug ? `<div class="hint">${icon(sug.up ? 'up' : 'bolt', 14)} ${sug.up ? 'Go up' : 'Aim for'}: <b class="tnum">${sug.kg ? showW(sug.kg) + ' ' + u + ' × ' : ''}${sug.reps} reps</b></div>` : ''}
       <div class="set head"><span>Set</span><span>Last time</span><span>${u}</span><span>Reps</span><span>Done</span></div>
       ${rows}
-      <div class="ex-foot"><button class="btn soft sm grow" data-a="wo.addset" data-e="${ei}">${icon('plus', 16)} Add set</button>
-        ${ex.sets.length > 1 ? `<button class="btn ghost sm" data-a="wo.rmset" data-e="${ei}">Remove last</button>` : ''}</div>
+      <div class="ex-foot"><button class="btn soft sm grow" data-a="wo.addset" data-e="${ei}">${icon('plus', 16)} Add set</button></div>
     </section>`;
   }).join('');
   const doneSets = w.exercises.reduce((k, e) => k + e.sets.filter((s) => s.done).length, 0);
@@ -283,14 +295,13 @@ export function view() {
 
   return `<header class="wo-top">
       <button class="btn soft sm" data-a="wo.min" aria-label="Hide workout, it keeps running">${icon('down', 18)} Hide</button>
-      <div class="wo-clock"><span class="live-dot"></span><span class="tnum" data-elapsed>0:00</span></div>
       <button class="btn primary sm" data-a="wo.finish">Finish</button>
     </header>
     <input class="wo-name" data-in="wo.name" value="${esc(w.name)}" maxlength="40" aria-label="Workout name">
-    <div class="wo-stats tnum"><span><b>${doneSets}</b> sets</span><span><b>${num(showW(vol, 0))}</b> ${u} volume</span></div>
+    <div class="wo-stats"><div><span>Duration</span><b class="tnum accent-text" data-elapsed>0:00</b></div><div><span>Volume</span><b class="tnum">${num(showW(vol, 0))} ${u}</b></div><div><span>Sets</span><b class="tnum">${doneSets}</b></div></div>
     ${S.settings.tipWorkout ? '' : `<section class="card flat tipcard"><div class="card-title">How logging works</div>
       <ol><li>Type the weight and reps for a set.</li><li>Tap <span class="kbd">${icon('check', 12, 2.6)}</span> to save it. The rest timer starts by itself.</li><li>Tap <b>Finish</b> when you are done.</li></ol>
-      <p class="muted sm">Grey numbers show what you did last time. Tapping <span class="kbd">${icon('check', 12, 2.6)}</span> on an empty set reuses them.</p>
+      <p class="muted sm">Tap a set number to mark a warm-up or remove the set. Grey numbers show what you did last time. Tapping <span class="kbd">${icon('check', 12, 2.6)}</span> on an empty set reuses them.</p>
       <button class="btn soft sm" data-a="wo.tip">Got it</button></section>`}
     ${cards || `<p class="muted pad center">Add your first exercise to begin.</p>`}
     <button class="btn soft block" data-a="wo.addex">${icon('plus', 18)} Add exercise</button>

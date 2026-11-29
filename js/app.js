@@ -35,6 +35,12 @@ function drawTabs() {
   const hide = route === 'workout' || route === 'welcome';
   $tabs.hidden = hide;
   document.body.classList.toggle('no-tabs', hide);
+  // a workout in progress stays one tap away on every screen
+  const mini = S.active && !hide;
+  document.body.classList.toggle('has-mini', !!mini);
+  document.getElementById('mini').innerHTML = mini
+    ? `<button class="mini" data-a="go" data-to="workout"><span class="live-dot"></span><span class="row-main"><b>${esc(S.active.name)}</b><span class="muted xs">Workout in progress · <span class="tnum" data-elapsed></span></span></span><span class="btn primary sm">Resume</span></button>`
+    : '';
   $tabs.innerHTML = TABS.map(([id, label, ic]) =>
     `<button class="tab${route === id ? ' on' : ''}" data-a="go" data-to="${id}" aria-current="${route === id ? 'page' : 'false'}">${icon(ic, 22)}<span>${label}</span>${(id === 'train' && S.active) || (id === 'friends' && friendsV.pendingCount()) ? '<i class="tab-dot"></i>' : ''}</button>`).join('');
 }

@@ -236,7 +236,7 @@ export function workoutDetail(w) {
       <div class="stat"><div class="stat-val tnum">${workoutSets(w)}</div><div class="stat-label">Sets</div></div>
       <div class="stat"><div class="stat-val tnum">${(w.prs || []).length}</div><div class="stat-label">Records</div></div></div>
     ${w.exercises.map((e) => `<div class="hist-ex"><div class="row-title">${esc(exById(e.exId).name)} ${prIds.has(e.exId) ? `<span class="badge">${icon('trophy', 12)} PR</span>` : ''}</div>
-      <div class="set-lines tnum">${e.sets.map((s, i) => `<span><em>${s.t === 'w' ? 'W' : i + 1 - e.sets.filter((x, j) => j < i && x.t === 'w').length}</em>${showW(s.w)} ${u} × ${s.r}</span>`).join('')}</div></div>`).join('')}`;
+      ${e.note ? `<div class="muted sm" style="margin-top:3px">${esc(e.note)}</div>` : ''}<div class="set-lines tnum">${e.sets.map((s, i) => `<span><em>${!s.t || s.t === 'n' ? e.sets.slice(0, i + 1).filter((x) => !x.t || x.t === 'n').length : s.t.toUpperCase()}</em>${showW(s.w)} ${u} × ${s.r}</span>`).join('')}</div></div>`).join('')}`;
 }
 A['tr.hist'] = ({ id }) => {
   const w = S.workouts.find((x) => x.id === id);
@@ -264,10 +264,9 @@ A['tr.hist.del'] = ({ id }) =>
 export function view() {
   const names = (items) => items.slice(0, 4).map((i) => exById(i.exId).name).join(', ') + (items.length > 4 ? ` +${items.length - 4}` : '');
   const routines = S.routines.map((r) => `<div class="card routine">
-      <button class="routine-main" data-a="rt.edit" data-id="${r.id}"><div class="card-title">${esc(r.name)}</div>
-        <div class="muted sm clamp2">${esc(names(r.items))}</div></button>
-      <button class="btn ghost sm" data-a="rt.edit" data-id="${r.id}">Edit</button>
-      <button class="btn primary sm" data-a="tr.start" data-id="${r.id}">Start</button></div>`).join('');
+      <div class="routine-top"><div class="row-main"><div class="card-title">${esc(r.name)}</div><div class="muted sm clamp2">${esc(names(r.items))}</div></div>
+        <button class="btn ghost sm" data-a="rt.edit" data-id="${r.id}">Edit</button></div>
+      <button class="btn primary block" data-a="tr.start" data-id="${r.id}">Start routine</button></div>`).join('');
   const templates = TEMPLATES.map((t, i) => `<button class="tpl" data-a="tr.tpl" data-i="${i}"><div class="tpl-name">${esc(t.name)}</div><div class="muted xs">${esc(t.note)}</div><div class="tpl-add">View ${icon('chev', 13)}</div></button>`).join('');
   const u = unit();
   const history = S.workouts.slice(-12).reverse().map((w) => `<button class="row tap" data-a="tr.hist" data-id="${w.id}">
@@ -275,11 +274,10 @@ export function view() {
       <div class="row-sub tnum">${esc(ago(w.start))} · ${duration(w.end - w.start)} · ${num(showW(workoutVolume(w), 0))} ${u}</div></div>${icon('chev', 16)}</button>`).join('');
 
   return `<header class="top"><h1>Train</h1></header>
-    ${S.active ? `<button class="card resume" data-a="go" data-to="workout"><span class="live-dot"></span><div class="row-main"><div class="card-title">${esc(S.active.name)}</div><div class="muted sm">Workout in progress · <span data-elapsed></span></div></div><span class="btn primary sm">Resume</span></button>` : `
     <div class="duo">
       <button class="action" data-a="tr.empty">${icon('plus', 20)}<b>Quick start</b><span>Blank workout, add exercises as you go</span></button>
       <button class="action" data-a="tr.smart">${icon('spark', 20)}<b>Build one for me</b><span>Picks the muscles you have rested longest</span></button>
-    </div>`}
+    </div>
     <div class="sec-head"><h2>My routines</h2><button class="link" data-a="rt.new">${icon('plus', 16)} New</button></div>
     ${routines || emptyState('dumbbell', 'No routines yet', 'A routine is a saved list of exercises you repeat. Pick a ready-made one below, or make your own.', `<button class="btn soft" data-a="rt.new">Make my own</button>`)}
     <div class="sec-head"><h2>Ready-made routines</h2><span class="muted sm">Tap to preview</span></div>
