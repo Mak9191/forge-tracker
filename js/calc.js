@@ -205,6 +205,22 @@ export function weeklyScore(k = today()) {
   return { total: parts.reduce((n, p) => n + p.points, 0), parts, workouts: ws.length };
 }
 
+/** A person's week in numbers, for the leaderboard and head-to-head. */
+export function weekStats(k = today()) {
+  const days = weekDays(k);
+  const ws = D.workouts.filter((w) => days.includes(dkey(new Date(w.start))));
+  const score = weeklyScore(k);
+  return {
+    score: score.total,
+    workouts: ws.length,
+    volume: ws.reduce((n, w) => n + workoutVolume(w), 0),
+    records: ws.reduce((n, w) => n + (w.prs ? w.prs.length : 0), 0),
+    streak: streak(),
+    live: !!D.active,
+    last: D.workouts.length ? D.workouts[D.workouts.length - 1].start : 0,
+  };
+}
+
 // ---------- smart workout ----------
 /** Days since each muscle group was last trained (Infinity if never). */
 export function groupRecency() {

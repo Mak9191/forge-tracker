@@ -1,7 +1,7 @@
 // Friends tab: requests, friend list, and a friend's profile (their training, food and progress).
 import { S, save, uid, blank, showW, unit, today, dkey, parseKey } from '../store.js';
 import { A, bus, esc, icon, sheet, sheetEl, closeSheet, closeAllSheets, confirmSheet, toast, num, ago, lineChart, emptyState } from '../ui.js';
-import { using, weeklyScore, streak, dayTotals, workoutDays, weekDays, latestWeight, bests, exById, workoutVolume } from '../calc.js';
+import { using, weekStats, weeklyScore, streak, dayTotals, workoutDays, weekDays, latestWeight, bests, exById, workoutVolume } from '../calc.js';
 import { cloud } from '../cloud.js';
 import { workoutDetail } from './train.js';
 
@@ -43,12 +43,7 @@ export async function loadFriends(force = false) {
       const fr = person(f), st = blank();
       for (const r of rows) if (r.user_id === fr.id && r.data) Object.assign(st, r.data);
       fr.state = st;
-      fr.sum = using(st, () => ({
-        score: weeklyScore().total,
-        streak: streak(),
-        live: !!st.active,
-        last: st.workouts.length ? st.workouts[st.workouts.length - 1].start : 0,
-      }));
+      fr.sum = using(st, () => weekStats());
       return fr;
     }).sort((a, b) => b.sum.score - a.sum.score);
     F.incoming = fs.filter((f) => f.status === 'pending' && f.addressee === me).map(person);
@@ -124,8 +119,24 @@ A['fr.decline'] = ({ fid }) => act(() => cloud.sb.from('friendships').delete().e
 
 // ---------- friend profile ----------
 let open = null;
+function versusHTML(fr) {
+  const me = weekStats(), them = fr.sum, u = unit();
+  const rows = [
+    ['Score', me.score, them.score, (v) => v],
+    ['Workouts', me.workouts, them.workouts, (v) => v],
+    [`Volume, ${u}`, me.volume, them.volume, (v) => num(showW(v, 0))],
+    ['Records', me.records, them.records, (v) => v],
+    ['Day streak', me.streak, them.streak, (v) => v],
+  ];
+  const wins = rows.filter((r) => r[1] > r[2]).length, losses = rows.filter((r) => r[2] > r[1]).length;
+  const verdict = wins > losses ? 'You are ahead this week' : losses > wins ? `${esc(fr.name)} is ahead this week` : 'You are level this week';
+  return `<div class="card flat versus"><div class="card-label">You vs ${esc(fr.name)} · this week</div>
+    <div class="vs-head"><b>You</b><span>${verdict}</span><b>${esc(fr.name.split(' ')[0])}</b></div>
+    ${rows.map(([label, a, b, f]) => `<div class="vs-row"><b class="tnum${a > b ? ' win' : ''}">${f(a)}</b><span>${label}</span><b class="tnum${b > a ? ' win' : ''}">${f(b)}</b></div>`).join('')}</div>`;
+}
 function profileHTML(fr) {
   const st = fr.state, u = unit(), k = today();
+  const versus = versusHTML(fr); // uses my own data, so build it before switching to the friend's
   return using(st, () => {
     const score = weeklyScore(), trained = workoutDays();
     const stat = (v, label) => `<div class="stat"><div class="stat-val tnum">${v}</div><div class="stat-label">${label}</div></div>`;
@@ -165,6 +176,7 @@ function profileHTML(fr) {
     return `<div class="sh-eyebrow" style="text-transform:none;letter-spacing:0;font-size:13px">@${esc(fr.username)}</div><h2 class="sh-title">${esc(fr.name)}</h2>
       ${st.active ? `<div class="pill-row" style="margin-top:10px"><span class="pill live"><span class="live-dot"></span> Training now · ${esc(st.active.name)}</span></div>` : ''}
       <div class="stats three" style="margin:16px 0">${stat(score.total, 'Points this week')}${stat(streak(), 'Day streak')}${stat(st.workouts.length, 'Workouts')}</div>
+      ${versus}
       <div class="card flat"><div class="card-label" style="margin-bottom:12px">This week</div><div class="week">${week}</div></div>
       <div class="card flat"><div class="card-label" style="margin-bottom:8px">Food today</div>${food}</div>
       <div class="card flat"><div class="card-label">Body weight</div>${body}</div>
@@ -222,20 +234,28 @@ export function view() {
       <button class="btn primary sm" data-a="fr.accept" data-fid="${p.fid}">Accept</button><button class="icon-btn subtle" data-a="fr.decline" data-fid="${p.fid}" aria-label="Decline">${icon('x', 18)}</button></div>`).join('');
   const outgoing = F.outgoing.map((p) => `<div class="row">${avatar(p)}<div class="row-main"><div class="row-title">${esc(p.name)}</div><div class="row-sub">@${esc(p.username)} · request sent</div></div>
       <button class="btn ghost sm" data-a="fr.decline" data-fid="${p.fid}">Cancel</button></div>`).join('');
-  const friends = F.friends.map((f) => {
-    const s = f.sum, k = today();
+  const k = today(), mine2 = weekStats();
+  const meRow = { me: true, id: 'me', name: 'You', sum: mine2 };
+  const board = [...F.friends, meRow].sort((a, b) => b.sum.score - a.sum.score || Number(b.me || 0) - Number(a.me || 0));
+  let rank = 0, prev = null;
+  const friends = F.friends.length ? board.map((f, i) => {
+    const s = f.sum;
+    if (s.score !== prev) rank = i + 1;
+    prev = s.score;
     const line = s.live ? `<span class="accent-text">Training now</span>` : s.last ? `${dkey(new Date(s.last)) === k ? 'Trained today' : 'Last trained ' + esc(ago(s.last)).toLowerCase()}` : 'No workouts yet';
-    return `<button class="row tap" data-a="fr.open" data-id="${f.id}">${avatar(f)}<div class="row-main"><div class="row-title">${esc(f.name)}</div>
-      <div class="row-sub">${line}${s.streak ? ` · ${s.streak} day streak` : ''}</div></div><span class="pts tnum"><b>${s.score}</b> pts</span>${icon('chev', 16)}</button>`;
-  }).join('');
+    const inner = `<span class="rank tnum${rank === 1 && s.score > 0 ? ' top' : ''}">${rank}</span>${f.me ? `<span class="avatar sm">${esc((S.profile.name || 'Y').charAt(0).toUpperCase())}</span>` : avatar(f)}
+      <div class="row-main"><div class="row-title">${esc(f.name)}</div><div class="row-sub">${line}${s.streak ? ` · ${s.streak} day streak` : ''}</div></div><span class="pts tnum"><b>${s.score}</b> pts</span>`;
+    return f.me ? `<div class="row me-row">${inner}<span style="width:16px"></span></div>` : `<button class="row tap" data-a="fr.open" data-id="${f.id}">${inner}${icon('chev', 16)}</button>`;
+  }).join('') : '';
 
   let body;
   if (!F.loaded) body = F.error ? `<p class="muted sm pad">Could not load friends. <button class="link" data-a="fr.reload">Try again</button></p>` : `<div class="loading"><i></i><i></i><i></i></div>`;
   else {
     body = `${incoming ? `<div class="sec-head"><h2>Requests</h2></div><div class="list">${incoming}</div>` : ''}
-      <div class="sec-head"><h2>Friends</h2>${F.friends.length ? `<span class="muted sm">by weekly score</span>` : ''}</div>
+      <div class="sec-head"><h2>${F.friends.length ? 'This week\'s leaderboard' : 'Friends'}</h2>${F.friends.length ? `<button class="link" data-a="score.info">How scoring works</button>` : ''}</div>
       ${friends ? `<div class="list">${friends}</div>` : emptyState('users', 'No friends yet', cloud.profile ? `Share your username @${cloud.profile.username}, or search for a friend's.` : 'Pick a username so friends can find you.', `<button class="btn soft" data-a="fr.add">Add a friend</button>`)}
       ${outgoing ? `<div class="sec-head"><h2>Sent</h2></div><div class="list">${outgoing}</div>` : ''}`;
   }
-  return `<header class="top"><h1>Friends</h1><button class="btn soft sm" data-a="fr.add">${icon('plus', 16)} Add</button></header>${scoreCard}${body}`;
+  return `<header class="top"><h1>Friends</h1><button class="btn soft sm" data-a="fr.add">${icon('plus', 16)} Add friend</button></header>${F.loaded && F.friends.length ? '' : scoreCard}${body}
+    ${F.loaded && F.friends.length ? `<p class="muted xs center" style="margin-top:14px">Resets every Monday. Tap a friend to compare.</p>` : ''}`;
 }

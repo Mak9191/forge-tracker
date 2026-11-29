@@ -543,3 +543,16 @@ body.no-tabs #view { padding-bottom: calc(var(--safe-b) + 28px); }
 .hero-row .eyebrow { margin: 0; }
 .hero-row .streak { height: 30px; padding: 0 11px; white-space: nowrap; font-size: 13px; }
 .tpl-row { scroll-padding-inline: 16px; }
+
+/* ---------- leaderboard, head-to-head ---------- */
+.rank { flex: none; width: 22px; text-align: center; font-weight: 700; font-size: 14px; color: var(--tx-3); }
+.rank.top { color: var(--accent); }
+.row.me-row { background: var(--accent-soft); }
+.vs-head, .vs-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.vs-head { margin: 12px 0 6px; font-size: 13px; }
+.vs-head span { color: var(--tx-2); font-size: 12.500px; text-align: center; }
+.vs-head b:last-child, .vs-row b:last-child { text-align: right; }
+.vs-row { padding: 9px 0; border-top: 1px solid var(--line); }
+.vs-row span { font-size: 12.500px; color: var(--tx-2); text-align: center; }
+.vs-row b { font-size: 17px; font-weight: 700; letter-spacing: -.02em; color: var(--tx-2); }
+.vs-row b.win { color: var(--accent); }
