@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forge · pick a look</title>
+<meta name="theme-color" content="#0b0b0c">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; background: #060607; color: #fff; font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  h1, h2, h3, p { margin: 0; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .pick { position: sticky; top: 0; z-index: 10; padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px; background: rgba(6, 6, 7, .86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255, 255, 255, .08); }
+  .pick p { font-size: 12.5px; color: #a3a3a8; text-align: center; margin-bottom: 8px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: #1a1a1d; max-width: 520px; margin: 0 auto; }
+  .seg button { height: 40px; border-radius: 10px; font-weight: 650; font-size: 14px; color: #a3a3a8; }
+  .seg button.on { background: #fff; color: #000; }
+
+  .stage { display: grid; justify-content: center; }
+  .phone { width: min(100vw, 430px); min-height: 100vh; padding: 18px 16px 110px; position: relative; display: none; overflow: hidden; }
+  .phone.on { display: block; }
+  .about { margin: 22px 2px 0; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, .06); font-size: 13.5px; color: #c9c9ce; }
+  .about b { color: #fff; }
+  @media (min-width: 1000px) {
+    .pick .seg { display: none; }
+    .stage { grid-template-columns: repeat(3, 400px); gap: 20px; padding: 20px; }
+    .phone { display: block; width: 400px; border-radius: 34px; border: 1px solid rgba(255, 255, 255, .1); min-height: 0; }
+  }
+
+  /* ============ A · ENERGY ============ */
+  .A { background: radial-gradient(120% 60% at 100% 0%, #2a1030 0%, #0d0b12 55%); }
+  .A .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .A .day { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #b7a9c9; font-weight: 600; }
+  .A h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; }
+  .A .flame { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 999px; font-weight: 800; font-size: 18px; background: linear-gradient(135deg, #ff9a3d, #ff3d6e); box-shadow: 0 8px 24px -6px rgba(255, 77, 94, .7); }
+  .A .hero { position: relative; overflow: hidden; border-radius: 28px; padding: 22px; background: linear-gradient(135deg, #ff7a3d 0%, #ff2d78 52%, #8a3ffc 100%); box-shadow: 0 24px 50px -20px rgba(255, 45, 120, .75); }
+  .A .hero::before, .A .hero::after { content: ""; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .13); }
+  .A .hero::before { width: 220px; height: 220px; right: -70px; top: -80px; }
+  .A .hero::after { width: 130px; height: 130px; right: 40px; bottom: -70px; }
+  .A .hero small { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .9; }
+  .A .hero h2 { font-size: 38px; font-weight: 850; letter-spacing: -.035em; line-height: 1.05; margin: 6px 0 4px; }
+  .A .hero p { opacity: .92; font-weight: 500; }
+  .A .go { position: relative; z-index: 1; margin-top: 18px; height: 52px; padding: 0 26px; border-radius: 999px; background: #fff; color: #1a0b16; font-weight: 800; font-size: 16px; box-shadow: 0 10px 22px -8px rgba(0, 0, 0, .5); }
+  .A .card { margin-top: 14px; border-radius: 24px; padding: 18px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .08); backdrop-filter: blur(10px); }
+  .A .rings { display: grid; grid-template-columns: 132px 1fr; gap: 18px; align-items: center; }
+  .A .leg { display: grid; gap: 12px; }
+  .A .leg div { display: grid; grid-template-columns: 10px 1fr; column-gap: 10px; align-items: center; }
+  .A .leg i { width: 10px; height: 10px; border-radius: 50%; grid-row: span 2; }
+  .A .leg b { font-size: 16px; font-weight: 750; letter-spacing: -.01em; }
+  .A .leg span { font-size: 12.5px; color: #b9b3c4; }
+  .A .lvl { display: flex; align-items: center; gap: 14px; }
+  .A .badge { flex: none; width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center; font-size: 24px; font-weight: 850; background: linear-gradient(135deg, #ffd24d, #ff8a3d); color: #2a1200; box-shadow: 0 10px 20px -8px rgba(255, 160, 60, .7); }
+  .A .xp { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; margin-top: 8px; }
+  .A .xp i { display: block; height: 100%; width: 68%; border-radius: 999px; background: linear-gradient(90deg, #ffd24d, #ff7a3d); }
+  .A .fr { display: flex; align-items: center; gap: 12px; }
+  .A .avs { display: flex; }
+  .A .avs span { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; border: 2px solid #15101c; margin-left: -10px; }
+  .A .avs span:first-child { margin-left: 0; }
+
+  /* ============ B · GAME ============ */
+  .B { background: #17133a; }
+  .B .hud { display: flex; gap: 8px; margin-bottom: 18px; }
+  .B .hud > span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 42px; border-radius: 14px; background: #241f55; border-bottom: 4px solid #0f0c2a; font-weight: 800; font-size: 15px; }
+  .B h1 { font-size: 26px; font-weight: 850; letter-spacing: -.02em; margin-bottom: 4px; }
+  .B .sub { color: #b5b0e6; margin-bottom: 16px; font-weight: 500; }
+  .B .big { display: block; width: 100%; height: 60px; border-radius: 18px; background: #58cc02; border-bottom: 6px solid #3f9400; color: #0d2a00; font-weight: 900; font-size: 17px; letter-spacing: .04em; text-transform: uppercase; }
+  .B .panel { margin-top: 16px; border-radius: 20px; background: #241f55; border-bottom: 5px solid #0f0c2a; padding: 16px; }
+  .B .panel h3 { font-size: 13px; letter-spacing: .09em; text-transform: uppercase; color: #b5b0e6; margin-bottom: 12px; font-weight: 800; }
+  .B .q { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; }
+  .B .q + .q { border-top: 2px solid #1b1746; }
+  .B .ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; }
+  .B .q b { font-weight: 800; font-size: 15px; }
+  .B .bar { height: 12px; border-radius: 999px; background: #120f30; overflow: hidden; margin-top: 6px; }
+  .B .bar i { display: block; height: 100%; border-radius: 999px; }
+  .B .xp { padding: 5px 9px; border-radius: 10px; background: #ffc800; color: #3a2a00; font-weight: 900; font-size: 12.5px; }
+  .B .path { display: flex; justify-content: space-between; align-items: center; }
+  .B .node { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 14px; background: #120f30; color: #6f69b5; border-bottom: 4px solid #0a0820; }
+  .B .node.done { background: #58cc02; color: #0d2a00; border-color: #3f9400; }
+  .B .node.now { background: #ffc800; color: #3a2a00; border-color: #c79a00; transform: scale(1.18); box-shadow: 0 0 0 5px rgba(255, 200, 0, .22); }
+  .B .lg { display: grid; grid-template-columns: 24px 36px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 14px; font-weight: 800; }
+  .B .lg.me { background: #3a3390; }
+  .B .lg span.av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; }
+  .B .medals { display: flex; gap: 10px; }
+  .B .medal { flex: 1; aspect-ratio: 1; border-radius: 18px; display: grid; place-items: center; font-size: 28px; background: #1b1746; border-bottom: 4px solid #0f0c2a; }
+  .B .medal.off { filter: grayscale(1); opacity: .35; }
+
+  /* ============ C · ATHLETE ============ */
+  .C { background: #000; --v: #d7ff3e; }
+  .C, .C h1, .C h2, .C .n { font-family: "HelveticaNeue-CondensedBlack", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Impact, sans-serif; font-stretch: condensed; }
+  .C .body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, sans-serif; font-stretch: normal; }
+  .C .k { display: flex; justify-content: space-between; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--v); font-weight: 800; margin-bottom: 26px; }
+  .C h1 { font-size: 92px; line-height: .86; font-weight: 900; letter-spacing: -.02em; text-transform: uppercase; }
+  .C h1 em { font-style: normal; color: var(--v); }
+  .C .last { margin: 14px 0 22px; font-size: 15px; color: #a8a8a8; }
+  .C .last b { color: #fff; }
+  .C .start { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 68px; padding: 0 24px; background: var(--v); color: #000; font-size: 30px; font-weight: 900; letter-spacing: .02em; text-transform: uppercase; border-radius: 6px; }
+  .C .grid { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 26px; border-top: 2px solid #fff; }
+  .C .grid > div { padding: 14px 0 16px; border-bottom: 1px solid #2a2a2a; }
+  .C .grid > div + div { padding-left: 14px; border-left: 1px solid #2a2a2a; }
+  .C .n { font-size: 44px; line-height: 1; font-weight: 900; }
+  .C .l { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: #8d8d8d; margin-top: 6px; font-weight: 700; }
+  .C .sec { margin-top: 26px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #8d8d8d; font-weight: 800; display: flex; justify-content: space-between; }
+  .C .bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 120px; margin-top: 12px; }
+  .C .bars i { display: block; background: #2b2b2b; border-radius: 3px; }
+  .C .bars i.on { background: #fff; }
+  .C .bars i.now { background: var(--v); }
+  .C .dl { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 8px; text-align: center; font-size: 11px; color: #8d8d8d; font-weight: 700; letter-spacing: .08em; }
+  .C .vs { margin-top: 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+  .C .vs .n { font-size: 40px; }
+  .C .vs .track { height: 8px; background: #2b2b2b; border-radius: 2px; overflow: hidden; }
+  .C .vs .track i { display: block; height: 100%; width: 45%; background: var(--v); }
+
+  /* shared mock tab bar */
+  .tabs { position: absolute; left: 12px; right: 12px; bottom: 16px; height: 62px; border-radius: 22px; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; text-align: center; font-size: 10.5px; font-weight: 700; }
+  .tabs span { opacity: .5; display: grid; gap: 3px; justify-items: center; }
+  .tabs span.on { opacity: 1; }
+  .tabs svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .A .tabs { background: rgba(30, 22, 40, .82); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, .1); }
+  .A .tabs .on { color: #ff6a8a; }
+  .B .tabs { background: #241f55; border-bottom: 5px solid #0f0c2a; }
+  .B .tabs .on { color: #ffc800; }
+  .C .tabs { background: #000; border-top: 2px solid #fff; border-radius: 0; left: 0; right: 0; bottom: 0; height: 70px; letter-spacing: .1em; text-transform: uppercase; }
+  .C .tabs .on { color: var(--v); }
+</style>
+</head>
+<body>
+<div class="pick">
+  <p>Same Today screen, three different feelings. Tap to compare.</p>
+  <div class="seg" id="seg">
+    <button class="on" data-p="A">A · Energy</button>
+    <button data-p="B">B · Game</button>
+    <button data-p="C">C · Athlete</button>
+  </div>
+</div>
+
+<div class="stage">
+  <!-- ================= A ================= -->
+  <section class="phone A on" data-p="A">
+    <div class="top">
+      <div><div class="day">Sunday · Nov 29</div><h1>Hey Amaan</h1></div>
+      <div class="flame">🔥 <span class="tnum">12</span></div>
+    </div>
+    <div class="hero">
+      <small>Today's workout</small>
+      <h2>Push day</h2>
+      <p>5 exercises · about 50 min</p>
+      <button class="go">Start workout →</button>
+    </div>
+    <div class="card rings">
+      <svg viewBox="0 0 132 132" width="132" height="132" aria-label="Three progress rings">
+        <g fill="none" stroke-width="12" stroke-linecap="round" transform="rotate(-90 66 66)">
+          <circle cx="66" cy="66" r="58" stroke="rgba(255,106,61,.2)"/><circle cx="66" cy="66" r="58" stroke="#ff6a3d" stroke-dasharray="364.4" stroke-dashoffset="91"/>
+          <circle cx="66" cy="66" r="43" stroke="rgba(72,224,138,.2)"/><circle cx="66" cy="66" r="43" stroke="#48e08a" stroke-dasharray="270.2" stroke-dashoffset="70"/>
+          <circle cx="66" cy="66" r="28" stroke="rgba(77,163,255,.2)"/><circle cx="66" cy="66" r="28" stroke="#4da3ff" stroke-dasharray="175.9" stroke-dashoffset="70"/>
+        </g>
+      </svg>
+      <div class="leg">
+        <div><i style="background:#ff6a3d"></i><b>3 of 4 workouts</b><span>Train · this week</span></div>
+        <div><i style="background:#48e08a"></i><b class="tnum">1,640 / 2,200 kcal</b><span>Eat · today</span></div>
+        <div><i style="background:#4da3ff"></i><b class="tnum">1.5 / 2.5 L</b><span>Water · today</span></div>
+      </div>
+    </div>
+    <div class="card lvl">
+      <div class="badge">7</div>
+      <div style="flex:1"><b style="font-size:16px">Level 7 · Iron</b><div style="font-size:12.5px;color:#b9b3c4" class="tnum">340 / 500 XP · one workout to level up</div><div class="xp"><i></i></div></div>
+    </div>
+    <div class="card fr">
+      <div class="avs"><span style="background:#ff6a3d">R</span><span style="background:#8a3ffc">A</span><span style="background:#48e08a;color:#062">S</span></div>
+      <div style="flex:1"><b>You are #2 this week</b><div style="font-size:12.5px;color:#b9b3c4">40 points behind Rahul</div></div>
+      <span style="font-size:20px">›</span>
+    </div>
+    <div class="about"><b>A · Energy.</b> Colour and warmth. A bold workout card, three daily rings, levels that fill up, and friends on the first screen.</div>
+    <div class="tabs"><span class="on"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Today</span><span><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>Train</span><span><svg viewBox="0 0 24 24"><path d="M6 3v6a2.5 2.5 0 0 0 5 0V3M8.5 3v18M17 21V3c-2.2 1.5-3.5 4.5-3.5 8H17"/></svg>Food</span><span><svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/></svg>Friends</span><span><svg viewBox="0 0 24 24"><path d="M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-3.6 3.4-6.5 7.5-6.5s7.5 2.9 7.5 6.5"/></svg>Me</span></div>
+  </section>
+
+  <!-- ================= B ================= -->
+  <section class="phone B" data-p="B">
+    <div class="hud"><span>🔥 <span class="tnum">12</span></span><span>⚡ <span class="tnum">340 XP</span></span><span>🏆 Gold</span></div>
+    <h1>Ready, Amaan?</h1>
+    <p class="sub">Finish 3 missions to keep your streak alive.</p>
+    <button class="big">Start push day</button>
+    <div class="panel">
+      <h3>Today's missions</h3>
+      <div class="q"><div class="ico" style="background:#ff4b4b">💪</div><div><b>Finish a workout</b><div class="bar"><i style="width:0%;background:#ff4b4b"></i></div></div><span class="xp">+20 XP</span></div>
+      <div class="q"><div class="ico" style="background:#1cb0f6">🍗</div><div><b class="tnum">Protein · 92 / 140 g</b><div class="bar"><i style="width:66%;background:#1cb0f6"></i></div></div><span class="xp">+10 XP</span></div>
+      <div class="q"><div class="ico" style="background:#ce82ff">💧</div><div><b class="tnum">Water · 1.5 / 2.5 L</b><div class="bar"><i style="width:60%;background:#ce82ff"></i></div></div><span class="xp">+5 XP</span></div>
+    </div>
+    <div class="panel">
+      <h3>This week</h3>
+      <div class="path"><div class="node done">✓</div><div class="node">T</div><div class="node done">✓</div><div class="node done">✓</div><div class="node">F</div><div class="node">S</div><div class="node now">S</div></div>
+    </div>
+    <div class="panel">
+      <h3>Gold league · 3 days left</h3>
+      <div class="lg"><span>1</span><span class="av" style="background:#ff9600">R</span><span>Rahul</span><span class="tnum">210</span></div>
+      <div class="lg me"><span>2</span><span class="av" style="background:#58cc02;color:#0d2a00">A</span><span>You</span><span class="tnum">170</span></div>
+      <div class="lg"><span>3</span><span class="av" style="background:#ce82ff">S</span><span>Sana</span><span class="tnum">150</span></div>
+    </div>
+    <div class="panel">
+      <h3>Badges</h3>
+      <div class="medals"><div class="medal">🏅</div><div class="medal">🔥</div><div class="medal">🏋️</div><div class="medal off">👑</div></div>
+    </div>
+    <div class="about"><b>B · Game.</b> Playful and chunky. Daily missions with XP, a weekly league against friends, badges to collect, big friendly buttons.</div>
+    <div class="tabs"><span class="on"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Today</span><span><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>Train</span><span><svg viewBox="0 0 24 24"><path d="M6 3v6a2.5 2.5 0 0 0 5 0V3M8.5 3v18M17 21V3c-2.2 1.5-3.5 4.5-3.5 8H17"/></svg>Food</span><span><svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6"/></svg>League</span><span><svg viewBox="0 0 24 24"><path d="M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-3.6 3.4-6.5 7.5-6.5s7.5 2.9 7.5 6.5"/></svg>Me</span></div>
+  </section>
+
+  <!-- ================= C ================= -->
+  <section class="phone C" data-p="C">
+    <div class="k"><span>Day 12 streak</span><span>Sun 29 Nov</span></div>
+    <h1>Push<br><em>day.</em></h1>
+    <p class="last body">Last time: <b>Bench 60 kg × 8.</b> Beat it.</p>
+    <button class="start"><span>Start</span><span>→</span></button>
+    <div class="grid">
+      <div><div class="n tnum">1,640</div><div class="l body">Kcal of 2,200</div></div>
+      <div><div class="n tnum">92<span style="font-size:22px">g</span></div><div class="l body">Protein of 140</div></div>
+      <div><div class="n tnum">3/4</div><div class="l body">Sessions</div></div>
+    </div>
+    <div class="sec body"><span>This week · volume</span><span>12,400 kg</span></div>
+    <div class="bars"><i class="on" style="height:70%"></i><i style="height:6%"></i><i class="on" style="height:92%"></i><i class="on" style="height:58%"></i><i style="height:6%"></i><i style="height:6%"></i><i class="now" style="height:30%"></i></div>
+    <div class="dl body"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+    <div class="sec body"><span>You vs Rahul</span><span>40 pts behind</span></div>
+    <div class="vs"><div class="n tnum">170</div><div class="track"><i></i></div><div class="n tnum" style="color:#8d8d8d">210</div></div>
+    <div class="about body"><b>C · Athlete.</b> Black, loud and serious. Huge type, one sharp colour, your numbers front and centre, and a line that dares you to beat last time.</div>
+    <div class="tabs body"><span class="on">Today</span><span>Train</span><span>Food</span><span>Rivals</span><span>Me</span></div>
+  </section>
+</div>
+
+<script>
+  const seg = document.getElementById('seg');
+  seg.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.phone').forEach((p) => p.classList.toggle('on', p.dataset.p === b.dataset.p));
+    scrollTo(0, 0);
+  });
+</script>
+</body>
+</html>
