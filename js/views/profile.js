@@ -1,13 +1,14 @@
 // A person's profile inside Friend Verse: overview, training, food and body, each on its own tab.
 import { S, save, uid, showW, unit, today, dkey, parseKey, addDays } from '../store.js';
 import { A, bus, esc, icon, sheet, setSheet, closeSheet, closeAllSheets, confirmSheet, toast, num, ago, lineChart, barChart, ring, macroBar, longDate, clock } from '../ui.js';
-import { using, weekStats, streak, dayTotals, workoutDays, weekDays, latestWeight, bests, exById, workoutVolume, muscleSplit } from '../calc.js';
+import { using, weekStats, streak, bestStreak, dayTotals, workoutDays, weekDays, latestWeight, bests, exById, workoutVolume, muscleSplit } from '../calc.js';
+import { monthHTML, shiftMonth, newCal } from './calendar.js';
 import { cloud } from '../cloud.js';
 import { V, person, avatarOf, statusLine, act } from './friends.js';
 import { workoutDetail } from './train.js';
 import { thumb } from '../pics.js';
 
-const pf = { id: null, tab: 'overview', day: today() };
+const pf = { id: null, tab: 'overview', day: today(), cal: newCal() };
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
 const stat = (v, label) => `<div class="stat"><div class="stat-val tnum">${v}</div><div class="stat-label">${label}</div></div>`;
 
@@ -141,6 +142,28 @@ function bodyHTML(fr) {
   });
 }
 
+// ---------- calendar ----------
+function calendarHTML(fr) {
+  const nums = using(fr.state, () => ({ now: streak(), best: bestStreak() }));
+  return `<div class="stats three" style="margin:0 0 14px">${stat(`${nums.now}<small> days</small>`, 'Streak now')}${stat(`${nums.best}<small> days</small>`, 'Longest streak')}${stat(fr.state.workouts.length, 'Workouts')}</div>
+    ${fr.shareFood ? '' : `<p class="muted sm" style="margin:-4px 0 12px">${esc(fr.name)} keeps food private, so days are coloured by training only.</p>`}
+    ${monthHTML(pf.cal, { ns: 'pcal', state: fr.state, own: false })}`;
+}
+A['pcal.month'] = ({ d }) => shiftMonth(pf.cal, d) && setSheet(html());
+A['pcal.mode'] = ({ m }) => {
+  pf.cal.mode = m;
+  setSheet(html());
+};
+A['pcal.day'] = ({ k }) => {
+  pf.cal.sel = k;
+  setSheet(html());
+};
+A['pcal.food'] = ({ k }) => {
+  pf.tab = 'food';
+  pf.day = k;
+  setSheet(html());
+};
+
 // ---------- sheet ----------
 function html() {
   const fr = person(pf.id);
@@ -152,12 +175,12 @@ function html() {
   }
   const actions = `<div class="btn-row pf-actions">${fr.friend ? `<button class="btn soft sm grow" data-a="fr.nudge" data-id="${fr.id}">${icon('bolt', 16)} Nudge</button>` : `<button class="btn soft sm grow" data-a="fr.send" data-id="${fr.id}" ${fr.fid ? 'disabled' : ''}>${icon('plus', 16)} ${fr.fid ? 'Requested' : 'Add friend'}</button>`}
       ${fr.friend ? `<button class="btn primary sm grow" data-a="ch.new" data-friend="${fr.id}">${icon('flag', 16)} Challenge</button>` : ''}</div>`;
-  const tabs = [['overview', 'Overview'], ['training', 'Training'], ['food', 'Food'], ['body', 'Body']];
-  const body = { overview: overviewHTML, training: trainingHTML, food: foodHTML, body: bodyHTML }[pf.tab](fr);
+  const tabs = [['overview', 'Overview'], ['training', 'Training'], ['food', 'Food'], ['body', 'Body'], ['calendar', 'Calendar']];
+  const body = { overview: overviewHTML, training: trainingHTML, food: foodHTML, body: bodyHTML, calendar: calendarHTML }[pf.tab](fr);
   return `${head}${actions}<div class="seg wide pf-tabs">${tabs.map(([t, l]) => `<button class="${pf.tab === t ? 'on' : ''}" data-a="pf.tab" data-t="${t}">${l}</button>`).join('')}</div>${body}`;
 }
 export function openProfile(id, tab = 'overview', day = today()) {
-  Object.assign(pf, { id, tab, day });
+  Object.assign(pf, { id, tab, day, cal: newCal() });
   sheet(html(), { tall: true });
 }
 A['fr.open'] = ({ id, tab, day }) => openProfile(id, tab || 'overview', day || today());

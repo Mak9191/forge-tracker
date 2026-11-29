@@ -1,10 +1,11 @@
 // Friend Verse ranking: weekly leaderboard by score, workouts, volume or streak, for all friends or one group.
-import { showW, unit, today, addDays } from '../store.js';
+import { showW, unit, today, addDays, parseKey } from '../store.js';
 import { A, bus, esc, icon, num, emptyState } from '../ui.js';
-import { using, weekStats } from '../calc.js';
+import { using, weekStats, dayStatus, firstDayKey, workoutDays, streak, bestStreak } from '../calc.js';
+import { legendHTML } from './calendar.js';
 import { V, meRow, person, avatarOf, verseTop, gate, addFriendBtn } from './friends.js';
 
-const rk = { metric: 'score', scope: 'all', period: 'this' };
+const rk = { metric: 'score', scope: 'all', period: 'this', view: 'board', days: 14 };
 const METRICS = {
   score: ['Score', (v) => `${v}`, 'pts'],
   workouts: ['Workouts', (v) => `${v}`, ''],
@@ -14,7 +15,7 @@ const METRICS = {
 const unitOf = (m) => (typeof METRICS[m][2] === 'function' ? METRICS[m][2]() : METRICS[m][2]);
 
 A['rk.set'] = ({ k, v }) => {
-  rk[k] = v;
+  rk[k] = k === 'days' ? Number(v) : v;
   if (rk.period === 'last' && rk.metric === 'streak') rk.metric = 'score';
   bus.refresh();
 };
@@ -40,6 +41,23 @@ function ranked(list, weeksAgo) {
   return rows;
 }
 
+/** Everyone side by side: one coloured box per day, and the streak they are on. */
+function streaksHTML() {
+  const days = Array.from({ length: rk.days }, (_, i) => addDays(today(), i - rk.days + 1));
+  const rows = members().map((p) => using(p.state, () => {
+    const trained = workoutDays(), start = firstDayKey();
+    return { p, now: streak(), best: bestStreak(), cells: days.map((k) => [k, dayStatus(k, 'all', trained, start), trained.has(k)]) };
+  })).sort((a, b) => b.now - a.now || b.best - a.best || Number(b.p.me || 0) - Number(a.p.me || 0));
+  const head = `<div class="sk-days${rk.days > 14 ? ' thin' : ''}">${days.map((k) => `<span>${rk.days > 14 ? '' : 'SMTWTFS'[parseKey(k).getDay()]}</span>`).join('')}</div>`;
+  return `<div class="seg wide">${[[14, 'Last 14 days'], [30, 'Last 30 days']].map(([v, l]) => `<button class="${rk.days === v ? 'on' : ''}" data-a="rk.set" data-k="days" data-v="${v}">${l}</button>`).join('')}</div>
+    <div class="card sk-card">${head}${rows.map((r) => `<button class="sk-row${r.p.me ? ' me' : ''}" data-a="${r.p.me ? 'cal.open' : 'fr.open'}" ${r.p.me ? '' : `data-id="${r.p.id}" data-tab="calendar"`}>
+        <div class="sk-who">${avatarOf(r.p)}<div class="row-main"><div class="row-title">${esc(r.p.me ? 'You' : r.p.name)}</div><div class="row-sub">${r.p.me || r.p.shareFood ? `Longest ${r.best} ${r.best === 1 ? 'day' : 'days'}` : 'Training only, food is private'}</div></div>
+          <span class="sk-num${r.now ? ' on' : ''}">${icon('flame', 16)}<b class="tnum">${r.now}</b></span></div>
+        <div class="sk-days${rk.days > 14 ? ' thin' : ''}">${r.cells.map(([k, st, tr]) => `<i class="sk ${st}${k === today() ? ' now' : ''}" title="${k}">${tr && rk.days <= 14 ? '<em></em>' : ''}</i>`).join('')}</div></button>`).join('')}</div>
+    ${legendHTML('all')}
+    <p class="muted xs center" style="margin-top:12px">A streak is days in a row with a workout or food logged. Today is the box on the right. Tap someone for their full month.</p>`;
+}
+
 function recap() {
   const all = [meRow(), ...V.friends];
   const last = all.map((p) => ({ p, s: statsFor(p, 1).score, before: statsFor(p, 2).score })).sort((a, b) => b.s - a.s);
@@ -58,6 +76,12 @@ export function view() {
   if (!V.friends.length && !V.groups.length) {
     return verseTop('Ranking', addFriendBtn()) + emptyState('trophy', 'No one to rank yet', 'Add a friend and you both appear here, ranked by the week\'s score.', `<button class="btn soft" data-a="fr.add">Add a friend</button>`);
   }
+  const scopeChips = () => {
+    const sc = [['all', 'All friends'], ...V.groups.map((x) => [x.id, x.name])];
+    return sc.length > 1 ? `<div class="chips scroll">${sc.map(([v, l]) => `<button class="chip${rk.scope === v ? ' on' : ''}" data-a="rk.set" data-k="scope" data-v="${v}">${esc(l)}</button>`).join('')}</div>` : '';
+  };
+  const viewSeg = `<div class="seg wide view-seg">${[['board', 'Leaderboard'], ['streaks', 'Streak calendar']].map(([v, l]) => `<button class="${rk.view === v ? 'on' : ''}" data-a="rk.set" data-k="view" data-v="${v}">${l}</button>`).join('')}</div>`;
+  if (rk.view === 'streaks') return `${verseTop('Ranking')}${viewSeg}${scopeChips()}${streaksHTML()}`;
   const weeksAgo = rk.period === 'last' ? 1 : 0;
   const rows = ranked(members(), weeksAgo);
   const [, fmt] = METRICS[rk.metric], u = unitOf(rk.metric);
@@ -73,7 +97,7 @@ export function view() {
   const mine = rows.find((r) => r.p.me), leader = rows[0];
   const gap = mine && leader && !leader.p.me && rk.metric !== 'streak' ? leader.v - mine.v : 0;
   const scopes = [['all', 'All friends'], ...V.groups.map((x) => [x.id, x.name])];
-  return `${verseTop('Ranking')}
+  return `${verseTop('Ranking')}${viewSeg}
     ${rk.period === 'this' && rk.scope === 'all' ? recap() : ''}
     <div class="seg wide">${[['this', 'This week'], ['last', 'Last week']].map(([v, l]) => `<button class="${rk.period === v ? 'on' : ''}" data-a="rk.set" data-k="period" data-v="${v}">${l}</button>`).join('')}</div>
     ${scopes.length > 1 ? `<div class="chips scroll">${scopes.map(([v, l]) => `<button class="chip${rk.scope === v ? ' on' : ''}" data-a="rk.set" data-k="scope" data-v="${v}">${esc(l)}</button>`).join('')}</div>` : ''}

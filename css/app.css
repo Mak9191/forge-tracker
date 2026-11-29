@@ -809,3 +809,27 @@ button.cd:active { transform: scale(.9); }
 
 .mrow .row-sub { white-space: normal; }
 .mrow .stepper { flex: none; }
+
+/* ---------- everyone's streak calendar ---------- */
+.view-seg { margin-bottom: 14px; }
+.pf-tabs button { font-size: 12.500px; padding: 0 2px; }
+.card.sk-card { padding: 12px 14px 4px; margin-top: 14px; }
+.sk-row { display: block; width: 100%; padding: 12px 0; border-top: 1px solid var(--line); text-align: left; transition: opacity .15s; }
+.sk-row:active { opacity: .6; }
+.sk-who { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.sk-row.me .row-title { color: var(--accent); }
+.sk-num { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; color: var(--tx-3); }
+.sk-num.on { color: #ff9a3d; }
+.sk-num b { color: var(--tx); font-weight: 750; }
+.sk-days { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.sk-days.thin { gap: 2px; }
+.sk-card > .sk-days { margin-bottom: 8px; }
+.sk-card > .sk-days span { text-align: center; font-size: 10px; font-weight: 600; color: var(--tx-3); min-height: 12px; }
+.sk { position: relative; display: block; aspect-ratio: 1; border-radius: 6px; background: var(--s3); }
+.sk-days.thin .sk { aspect-ratio: auto; height: 22px; border-radius: 3px; }
+.sk.good { background: #0aac23; }
+.sk.warn { background: #fbb315; }
+.sk.bad { background: #dc3c3d; }
+.sk.none { background: var(--s3); }
+.sk.now { box-shadow: 0 0 0 2px var(--s1), 0 0 0 3.500px var(--tx); }
+.sk em { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.500px 0 0 -2.500px; border-radius: 50%; background: rgba(0, 0, 0, .55); }

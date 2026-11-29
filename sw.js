@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION whenever app files change so phones fetch the new build.
-const VERSION = 'forge-v10';
+const VERSION = 'forge-v11';
 const FILES = [
   './', 'index.html', 'manifest.json', 'css/app.css',
   'js/app.js', 'js/cloud.js', 'js/vendor/supabase.js', 'js/store.js', 'js/calc.js', 'js/data.js', 'js/ui.js',

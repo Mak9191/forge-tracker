@@ -111,6 +111,45 @@ export function streak() {
   }
   return n;
 }
+/** Longest run of active days ever. */
+export function bestStreak() {
+  const days = [...activeDays()].sort();
+  let best = 0, run = 0, prev = null;
+  for (const k of days) {
+    run = prev && addDays(prev, 1) === k ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = k;
+  }
+  return best;
+}
+/** The first day there is any record of, so earlier days are not counted as missed. */
+export function firstDayKey() {
+  const ks = [dkey(new Date(D.createdAt || Date.now()))];
+  if (D.workouts.length) ks.push(dkey(new Date(D.workouts[0].start)));
+  const food = Object.keys(D.foodLog).filter((k) => D.foodLog[k].length).sort()[0];
+  if (food) ks.push(food);
+  if (D.weights.length) ks.push(D.weights[0].d);
+  return ks.sort()[0];
+}
+/**
+ * How a day went: 'good', 'warn', 'bad', 'none' or 'future'.
+ * mode 'all' = overall, 'training' = workouts only, 'food' = nutrition only.
+ */
+export function dayStatus(k, mode = 'all', trained = workoutDays(), start = firstDayKey()) {
+  const now = today();
+  if (k > now) return 'future';
+  const did = trained.has(k), logged = (D.foodLog[k] || []).length > 0, hit = logged && onTarget(k);
+  if (mode === 'training') return did ? 'good' : 'none';
+  if (mode === 'food') {
+    if (!logged) return 'none';
+    if (hit) return 'good';
+    const T = D.targets.kcal || 1;
+    return Math.abs(dayTotals(k).kcal - T) / T <= 0.2 ? 'warn' : 'bad';
+  }
+  if (did || hit) return 'good';
+  if (logged) return 'warn';
+  return k < now && k >= start ? 'bad' : 'none';
+}
 export function weekStart(k = today()) {
   const d = parseKey(k);
   const shift = (d.getDay() + 6) % 7; // Monday first
