@@ -11,7 +11,7 @@ import * as meV from './views/me.js';
 import { init as cloudInit } from './cloud.js';
 
 const TABS = [
-  ['today', 'Today', 'home'],
+  ['today', 'Home', 'home'],
   ['train', 'Train', 'dumbbell'],
   ['food', 'Food', 'food'],
   ['friends', 'Friends', 'users'],
@@ -63,7 +63,7 @@ bus.go = (to) => {
   if (changed) $view.scrollTop = 0;
 };
 A.go = ({ to }) => bus.go(to);
-bus.friendsChanged = () => (route === 'friends' ? render(false) : drawTabs());
+bus.friendsChanged = () => (route === 'friends' || route === 'today' ? render(false) : drawTabs());
 bus.signedIn = () => friendsV.loadFriends(true);
 bus.signedOut = () => friendsV.resetFriends();
 // after cloud data lands on this device

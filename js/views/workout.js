@@ -3,6 +3,7 @@ import { S, save, uid, showW, toKg, unit } from '../store.js';
 import { A, bus, esc, icon, sheet, sheetEl, closeSheet, confirmSheet, toast, clock, duration, num, beep } from '../ui.js';
 import { exById, lastSets, bests, e1rm, suggestion, plates, warmupSets, workoutVolume } from '../calc.js';
 import { pickExercise } from './train.js';
+import { thumb } from '../pics.js';
 
 const W = () => S.active;
 const prevFor = (ex) => {
@@ -281,7 +282,7 @@ export function view() {
       </div>`;
     }).join('');
     return `<section class="card ex">
-      <div class="ex-head"><button class="ex-title" data-a="ex.show" data-id="${esc(ex.exId)}">${esc(e.name)}</button>
+      <div class="ex-head"><button class="ex-title" data-a="ex.show" data-id="${esc(ex.exId)}">${thumb(ex.exId)}<span>${esc(e.name)}</span></button>
         <button class="icon-btn subtle" data-a="wo.menu" data-e="${ei}" aria-label="Exercise options">${icon('more', 20)}</button></div>
       <input class="ex-note" data-in="wo.note" data-e="${ei}" value="${esc(ex.note || '')}" placeholder="Add a note for this exercise" maxlength="120" aria-label="Exercise note">
       ${sug ? `<div class="hint">${icon(sug.up ? 'up' : 'bolt', 14)} ${sug.up ? 'Go up' : 'Aim for'}: <b class="tnum">${sug.kg ? showW(sug.kg) + ' ' + u + ' × ' : ''}${sug.reps} reps</b></div>` : ''}

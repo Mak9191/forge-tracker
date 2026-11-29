@@ -4,12 +4,46 @@ import { A, bus, esc, icon, sheet, sheetEl, closeSheet, closeAllSheets, confirmS
 import { using, weekStats, weeklyScore, streak, dayTotals, workoutDays, weekDays, latestWeight, bests, exById, workoutVolume } from '../calc.js';
 import { cloud } from '../cloud.js';
 import { workoutDetail } from './train.js';
+import { thumb } from '../pics.js';
 
 const F = { loaded: false, loading: false, error: false, at: 0, friends: [], incoming: [], outgoing: [] };
 export const pendingCount = () => F.incoming.length;
 export const friendCount = () => F.friends.length;
+export const friendsList = () => F.friends;
+// likes and comments on workouts, keyed by "ownerId:workoutId"; names of everyone who appears in them
+export const social = { likes: new Map(), comments: new Map(), names: new Map() };
 export function resetFriends() {
   Object.assign(F, { loaded: false, loading: false, error: false, at: 0, friends: [], incoming: [], outgoing: [] });
+  social.likes.clear();
+  social.comments.clear();
+  social.names.clear();
+}
+
+async function loadSocial(sb, me) {
+  const owners = [me, ...F.friends.map((f) => f.id)];
+  const [lk, cm] = await Promise.all([
+    sb.from('likes').select('owner,workout_id,user_id').in('owner', owners),
+    sb.from('comments').select('id,owner,workout_id,user_id,body,created_at').in('owner', owners).order('created_at'),
+  ]);
+  if (lk.error || cm.error) return;
+  const likes = new Map(), comments = new Map();
+  for (const r of lk.data) {
+    const k = `${r.owner}:${r.workout_id}`;
+    likes.set(k, [...(likes.get(k) || []), r.user_id]);
+  }
+  for (const r of cm.data) {
+    const k = `${r.owner}:${r.workout_id}`;
+    comments.set(k, [...(comments.get(k) || []), r]);
+  }
+  social.likes = likes;
+  social.comments = comments;
+  for (const f of F.friends) social.names.set(f.id, { name: f.name, username: f.username });
+  // friends of friends can react on a shared friend's workout; fetch their names too
+  const unknown = [...new Set([...lk.data, ...cm.data].map((r) => r.user_id))].filter((id) => id !== me && !social.names.has(id));
+  if (unknown.length) {
+    const pr = await sb.from('profiles').select('id,username,display_name').in('id', unknown);
+    for (const x of pr.data || []) social.names.set(x.id, { name: x.display_name || x.username, username: x.username });
+  }
 }
 
 // ---------- loading ----------
@@ -51,6 +85,7 @@ export async function loadFriends(force = false) {
     F.loaded = true;
     F.error = false;
     F.at = Date.now();
+    try { await loadSocial(sb, me); } catch {}
   } catch {
     F.error = true;
   }
@@ -167,7 +202,7 @@ function profileHTML(fr) {
     for (const w of st.workouts) for (const e of w.exercises) freq.set(e.exId, (freq.get(e.exId) || 0) + 1);
     const lifts = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => {
       const b = bests(id);
-      return `<div class="row"><div class="row-main"><div class="row-title">${esc(exById(id).name)}</div><div class="row-sub tnum">Est. 1RM ${showW(b.orm, 1)} ${u}</div></div><b class="tnum">${showW(b.weight)} ${u}</b></div>`;
+      return `<div class="row">${thumb(id)}<div class="row-main"><div class="row-title">${esc(exById(id).name)}</div><div class="row-sub tnum">Est. 1RM ${showW(b.orm, 1)} ${u}</div></div><b class="tnum">${showW(b.weight)} ${u}</b></div>`;
     }).join('');
     const routines = st.routines.map((r, i) => `<div class="row"><div class="row-main"><div class="row-title">${esc(r.name)}</div>
         <div class="row-sub">${esc(r.items.slice(0, 3).map((x) => exById(x.exId).name).join(', '))}${r.items.length > 3 ? ` +${r.items.length - 3}` : ''}</div></div>

@@ -3,6 +3,8 @@ import { S, save, uid, showW, unit } from '../store.js';
 import { A, bus, esc, icon, sheet, setSheet, sheetEl, closeSheet, closeAllSheets, confirmSheet, toast, ago, duration, num, emptyState, lineChart, shortDate } from '../ui.js';
 import { exById, allExercises, smartWorkout, workoutVolume, workoutSets, bests, exHistory } from '../calc.js';
 import { TEMPLATES, MUSCLES } from '../data.js';
+import { thumb, demo } from '../pics.js';
+import { EXINFO } from '../exinfo.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -41,7 +43,7 @@ A['tr.smart'] = () => {
     <div class="pill-row" style="margin:14px 0 6px">${smart.groups.map((g) => `<span class="pill">${g} · ${rec(g)}</span>`).join('')}</div>
     <div class="list plain">${smart.items.map((i) => {
       const e = exById(i.exId);
-      return `<div class="row"><div class="row-main"><div class="row-title">${esc(e.name)}</div><div class="row-sub">${cap(e.muscle)} · ${esc(e.equip)}</div></div><span class="muted sm tnum">${i.sets} × ${i.reps}</span></div>`;
+      return `<div class="row">${thumb(e.id)}<div class="row-main"><div class="row-title">${esc(e.name)}</div><div class="row-sub">${cap(e.muscle)} · ${esc(e.equip)}</div></div><span class="muted sm tnum">${i.sets} × ${i.reps}</span></div>`;
     }).join('')}</div>
     <button class="btn primary block" data-a="tr.smart.go" style="margin-top:18px">Start workout</button>
     <button class="btn ghost block" data-a="tr.smart.save" style="margin-top:8px">Save as routine</button>`);
@@ -60,7 +62,7 @@ let draft = null;
 function editorHTML() {
   const rows = draft.items.map((it, i) => {
     const e = exById(it.exId);
-    return `<div class="rt-item">
+    return `<div class="rt-item">${thumb(e.id)}
       <div class="row-main"><div class="row-title">${esc(e.name)}</div><div class="row-sub">${cap(e.muscle)}</div></div>
       <div class="stepper"><button data-a="rt.sets" data-i="${i}" data-d="-1" aria-label="Fewer sets">${icon('minus', 16)}</button><span class="tnum">${it.sets}<small> sets</small></span><button data-a="rt.sets" data-i="${i}" data-d="1" aria-label="More sets">${icon('plus', 16)}</button></div>
       <input class="input mini" data-in="rt.reps" data-i="${i}" value="${esc(it.reps)}" aria-label="Rep range" inputmode="numeric">
@@ -137,7 +139,7 @@ A['tr.tpl'] = ({ i }) => {
     <p class="muted sm" style="margin-top:4px">${esc(t.note)}. You can change the exercises later.</p>
     <div class="list plain" style="margin-top:8px">${t.items.map((it) => {
       const e = exById(it.exId);
-      return `<div class="row"><div class="row-main"><div class="row-title">${esc(e.name)}</div><div class="row-sub">${cap(e.muscle)} · ${esc(e.equip)}</div></div><span class="muted sm tnum">${it.sets} sets × ${it.reps}</span></div>`;
+      return `<div class="row">${thumb(e.id)}<div class="row-main"><div class="row-title">${esc(e.name)}</div><div class="row-sub">${cap(e.muscle)} · ${esc(e.equip)}</div></div><span class="muted sm tnum">${it.sets} sets × ${it.reps}</span></div>`;
     }).join('')}</div>
     <button class="btn primary block" data-a="tr.tpl.go" data-i="${i}" style="margin-top:18px">Start this workout</button>
     <button class="btn soft block" data-a="tr.tpl.save" data-i="${i}" style="margin-top:8px">Save to my routines</button>`, { tall: true });
@@ -158,7 +160,7 @@ const pk = { q: '', m: '', cb: null };
 function pickList() {
   const q = pk.q.trim().toLowerCase();
   const list = allExercises().filter((e) => (!pk.m || e.muscle === pk.m) && (!q || e.name.toLowerCase().includes(q)));
-  const rows = list.map((e) => `<button class="row tap" data-a="pk.pick" data-id="${esc(e.id)}">
+  const rows = list.map((e) => `<button class="row tap" data-a="pk.pick" data-id="${esc(e.id)}">${thumb(e.id)}
       <div class="row-main"><div class="row-title">${esc(e.name)}</div><div class="row-sub">${cap(e.muscle)}${e.equip ? ' · ' + esc(e.equip) : ''}${e.custom ? ' · Custom' : ''}</div></div>${icon('plus', 18)}</button>`).join('');
   const create = `<button class="row tap accent-text" data-a="pk.new">${icon('plus', 18)}<div class="row-main"><div class="row-title">Create ${q ? `“${esc(pk.q.trim())}”` : 'a custom exercise'}</div></div></button>`;
   return (rows || '<p class="muted sm" style="padding:14px 4px">No matching exercises.</p>') + create;
@@ -217,12 +219,16 @@ export function showExercise(id) {
   const stat = (label, val) => `<div class="stat"><div class="stat-val tnum">${val}</div><div class="stat-label">${label}</div></div>`;
   const recent = hist.slice(-5).reverse().map((h) => `<div class="row"><div class="row-main"><div class="row-title">${esc(ago(h.t))}</div>
       <div class="row-sub tnum">${h.sets.map((s) => `${showW(s.w)} × ${s.r}`).join('  ·  ')}</div></div></div>`).join('');
-  sheet(`<div class="sh-eyebrow">${cap(e.muscle)}${e.equip ? ' · ' + esc(e.equip) : ''}</div>
+  const info = EXINFO[id];
+  const how = info ? `<div class="sec-head"><h3>How to do it</h3></div><ol class="steps">${info.steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>
+      <div class="pill-row" style="margin-top:12px">${info.p.map((m) => `<span class="pill on">${esc(cap(m))}</span>`).join('')}${info.s.map((m) => `<span class="pill">${esc(cap(m))}</span>`).join('')}</div>` : '';
+  sheet(`${demo(id)}<div class="sh-eyebrow">${cap(e.muscle)}${e.equip ? ' · ' + esc(e.equip) : ''}</div>
     <h2 class="sh-title">${esc(e.name)}</h2>
     ${hist.length ? `<div class="stats three" style="margin:16px 0">${stat('Heaviest', `${showW(b.weight)}<small> ${u}</small>`)}${stat('Est. 1RM', `${showW(b.orm, 1)}<small> ${u}</small>`)}${stat('Most reps', b.reps)}</div>
       <div class="card flat"><div class="card-label">Estimated one-rep max, ${u}</div>${lineChart(hist.map((h) => ({ t: h.t, y: Number(showW(h.orm, 1)) })), { unit: u, empty: 'Log this exercise in two workouts to see your trend' })}</div>
       <div class="sec-head"><h3>Recent sessions</h3></div><div class="list plain">${recent}</div>`
-      : `<p class="muted" style="margin:14px 0 6px">You have not logged this exercise yet. Your records and progress chart will appear here.</p>`}`, { tall: hist.length > 0 });
+      : `<p class="muted sm" style="margin:10px 0 0">Your records and progress chart appear here after you log it.</p>`}
+    ${how}`, { tall: true });
 }
 A['ex.show'] = ({ id }) => showExercise(id);
 
@@ -235,8 +241,8 @@ export function workoutDetail(w) {
     <div class="stats three" style="margin:16px 0"><div class="stat"><div class="stat-val tnum">${num(showW(workoutVolume(w), 0))}<small> ${u}</small></div><div class="stat-label">Volume</div></div>
       <div class="stat"><div class="stat-val tnum">${workoutSets(w)}</div><div class="stat-label">Sets</div></div>
       <div class="stat"><div class="stat-val tnum">${(w.prs || []).length}</div><div class="stat-label">Records</div></div></div>
-    ${w.exercises.map((e) => `<div class="hist-ex"><div class="row-title">${esc(exById(e.exId).name)} ${prIds.has(e.exId) ? `<span class="badge">${icon('trophy', 12)} PR</span>` : ''}</div>
-      ${e.note ? `<div class="muted sm" style="margin-top:3px">${esc(e.note)}</div>` : ''}<div class="set-lines tnum">${e.sets.map((s, i) => `<span><em>${!s.t || s.t === 'n' ? e.sets.slice(0, i + 1).filter((x) => !x.t || x.t === 'n').length : s.t.toUpperCase()}</em>${showW(s.w)} ${u} × ${s.r}</span>`).join('')}</div></div>`).join('')}`;
+    ${w.exercises.map((e) => `<div class="hist-ex">${thumb(e.exId)}<div class="row-main"><div class="row-title">${esc(exById(e.exId).name)} ${prIds.has(e.exId) ? `<span class="badge">${icon('trophy', 12)} PR</span>` : ''}</div>
+      ${e.note ? `<div class="muted sm" style="margin-top:3px">${esc(e.note)}</div>` : ''}<div class="set-lines tnum">${e.sets.map((s, i) => `<span><em>${!s.t || s.t === 'n' ? e.sets.slice(0, i + 1).filter((x) => !x.t || x.t === 'n').length : s.t.toUpperCase()}</em>${showW(s.w)} ${u} × ${s.r}</span>`).join('')}</div></div></div>`).join('')}`;
 }
 A['tr.hist'] = ({ id }) => {
   const w = S.workouts.find((x) => x.id === id);

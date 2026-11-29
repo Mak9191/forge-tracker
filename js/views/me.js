@@ -2,6 +2,7 @@
 import { S, save, flush, today, parseKey, addDays, showW, toKg, unit, dkey, exportJSON, replaceAll, resetAll } from '../store.js';
 import { A, bus, esc, icon, sheet, sheetEl, closeSheet, confirmSheet, toast, num, lineChart, barChart, shortDate } from '../ui.js';
 import { cloud, accountCard, syncDisplayName } from '../cloud.js';
+import { thumb } from '../pics.js';
 import { streak, weekStart, workoutVolume, latestWeight, adaptive, targetsFromProfile, bests, exById } from '../calc.js';
 
 let range = 90;
@@ -201,7 +202,7 @@ export function view() {
   for (const w of S.workouts) for (const e of w.exercises) freq.set(e.exId, (freq.get(e.exId) || 0) + 1);
   const lifts = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => {
     const b = bests(id);
-    return `<button class="row tap" data-a="ex.show" data-id="${esc(id)}"><div class="row-main"><div class="row-title">${esc(exById(id).name)}</div>
+    return `<button class="row tap" data-a="ex.show" data-id="${esc(id)}">${thumb(id)}<div class="row-main"><div class="row-title">${esc(exById(id).name)}</div>
       <div class="row-sub tnum">Est. 1RM ${showW(b.orm, 1)} ${u}</div></div><b class="tnum">${showW(b.weight)} ${u}</b>${icon('chev', 16)}</button>`;
   }).join('');
 
